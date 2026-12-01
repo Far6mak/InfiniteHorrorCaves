@@ -1,0 +1,29 @@
+# Мусор ОС
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.lnk
+
+# ИИ-агенты / editors
+.cline/
+cline-export/
+.history/
+.idea/
+.vscode/*
+!.vscode/settings.json
+*.swp
+
+# Git-внутреннее и бэкапы
+*.orig
+*.BACKUP.*
+
+# Roblox Studio слепки (не тащим бинарные плейсы без явного решения)
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+
+# НЕ игнорируем исходники luau и документацию
+!.gitkeep
