@@ -132,27 +132,27 @@
 		<Item class="Camera" referent="RBX6EC88E1C77EC4702A5877AF69C360ED9">
 			<Properties>
 				<CoordinateFrame name="CFrame">
-					<X>-23.2346687</X>
-					<Y>10.1010532</Y>
-					<Z>-19.3785095</Z>
-					<R00>-0.867092133</R00>
-					<R01>0.201278895</R01>
-					<R02>-0.455673158</R02>
-					<R10>-0</R10>
-					<R11>0.91473484</R11>
-					<R12>0.404054582</R12>
-					<R20>0.498147786</R20>
-					<R21>0.350352556</R21>
-					<R22>-0.793159366</R22>
+					<X>-19.9061089</X>
+					<Y>11.6548042</Y>
+					<Z>-20.4796562</Z>
+					<R00>-0.849180341</R00>
+					<R01>0.153801039</R01>
+					<R02>-0.505210817</R02>
+					<R10>7.4505806e-09</R10>
+					<R11>0.956652164</R11>
+					<R12>0.291233033</R12>
+					<R20>0.528102994</R20>
+					<R21>0.247309372</R21>
+					<R22>-0.812370181</R22>
 				</CoordinateFrame>
 				<Ref name="CameraSubject">null</Ref>
 				<token name="CameraType">0</token>
 				<float name="FieldOfView">70</float>
 				<token name="FieldOfViewMode">0</token>
 				<CoordinateFrame name="Focus">
-					<X>-22.3233223</X>
-					<Y>9.29294395</Y>
-					<Z>-17.7921906</Z>
+					<X>-18.8956871</X>
+					<Y>11.0723381</Y>
+					<Z>-18.8549156</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1902,6 +1902,21 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003b7</UniqueId>
 		</Properties>
 	</Item>
+	<Item class="ServiceVisibilityService" referent="RBX0944B449993F4DC081DB0219B6ED011A">
+		<Properties>
+			<BinaryString name="HiddenServices">AAAAAA==</BinaryString>
+			<BinaryString name="VisibleServices">AAAAAA==</BinaryString>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ServiceVisibilityService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003d1</UniqueId>
+		</Properties>
+	</Item>
 	<Item class="LuaWebService" referent="RBXA5B4AC654D874A639FE6B20313514CAA">
 		<Properties>
 			<BinaryString name="AttributesSerialize"></BinaryString>
@@ -1942,14 +1957,9 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 		</Properties>
 		<Item class="ModuleScript" referent="RBXCA11E0000000000000000000000000001">
 			<Properties>
-				<BinaryString name="AttributesSerialize"></BinaryString>
-				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-				<bool name="DefinesCapabilities">false</bool>
-				<Content name="LinkedSource"></Content>
-				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-				<string name="Name">CaveConfig</string>
-				<ProtectedString name="Source">-- CaveConfig · константы генерации мира
--- Infinite Horror: Caves · Фаза 1 (MVP)
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- CaveConfig · константы генерации мира
+-- Infinite Horror: Caves · Фаза 1 (MVP) · v2: переменная высота, топология «потоки»
 
 local CaveConfig = {}
 
@@ -1957,24 +1967,36 @@ local CaveConfig = {}
 CaveConfig.WorldSeed = 777001 -- сид мира: детерминизм f(seed, chunkX, chunkZ)
 CaveConfig.ChunkSize = 32 -- клеток в чанке по X и Z
 CaveConfig.CellSize = 4 -- studs на клетку
-CaveConfig.CavernHeight = 40 -- высота пещеры: пол до потолка (studs)
 
--- Cellular Automata
-CaveConfig.WallChance = 0.46 -- шанс стартовой стены
-CaveConfig.SmoothIterations = 4 -- итерации сглаживания
-CaveConfig.CASurviveLimit = 4 -- соседей-стен, чтобы стена выжила
-CaveConfig.CABirthLimit = 5 -- соседей-стен, чтобы пол стал стеной
+-- Потолок: плавная высота от мирового шума (value noise)
+CaveConfig.CeilMin = 12 -- минимальная высота потолка (studs)
+CaveConfig.CeilMax = 24 -- максимальная высота потолка (studs)
+CaveConfig.CeilStep = 4 -- шаг квантования высоты = толщина плиты потолка
+CaveConfig.NoiseWavelength = 8 -- Period шума в клетках (больше = плавнее)
 
--- Тоннели и связность (внутри чанка)
-CaveConfig.TunnelCount = 3 -- количество random-walk тоннелей
-CaveConfig.TunnelWidth = 2 -- ширина тоннеля в клетках
+-- Топология коридоров (вместо лабиринта: сквозные потоки)
+CaveConfig.WindStepMin = 18 -- минимальная длина шага зигзага потока
+CaveConfig.WindStepMax = 30 -- максимальная длина шага
+CaveConfig.PathWidth = 2 -- ширина коридора в клетках
+CaveConfig.SecondaryPathChance = 0.5 -- шанс второго N-S потока
+CaveConfig.SpurMaxLength = 8 -- максимальная длина бокового отводка к проходу границы
+
+-- Залы (органические расширения на пути)
+CaveConfig.ChamberCount = 2 -- залов на чанк
+CaveConfig.ChamberSizeMin = 8 -- мин. размер зала (клеток)
+CaveConfig.ChamberSizeMax = 13 -- макс. размер зала
+CaveConfig.ChamberWallChance = 0.45 -- стартовая стена внутри зала (CA)
+CaveConfig.ChamberSmoothIterations = 3 -- итерации CA внутри зала
+CaveConfig.ChamberCASurvive = 4
+CaveConfig.ChamberCABirth = 5
+CaveConfig.ChamberLinkMax = 2 -- макс. связей зала с потоками
 
 -- Соединители между чанками
 CaveConfig.BorderPasses = 2 -- гарантированных проходов на каждую сторону
 
--- Стриминг чанков (для ChunkManager, задача 2)
-CaveConfig.ViewRadius = 2 -- радиус прогрузки
-CaveConfig.UnloadRadius = 4 -- радиус выгрузки
+-- Стриминг чанков (для ChunkManager)
+CaveConfig.ViewRadius = 2
+CaveConfig.UnloadRadius = 4
 
 -- Геометрия
 CaveConfig.WallColor = Color3.fromRGB(88, 84, 82)
@@ -1982,20 +2004,25 @@ CaveConfig.FloorColor = Color3.fromRGB(63, 60, 58)
 CaveConfig.CeilingColor = Color3.fromRGB(52, 50, 48)
 
 return CaveConfig
-</ProtectedString>
+]]></ProtectedString>
+				<string name="ScriptGuid">{19FD7699-7C3B-4D2E-A995-3E7C7FB6A038}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">CaveConfig</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71d3cf85b8ec85750b20373b000003e0</UniqueId>
 			</Properties>
 		</Item>
 		<Item class="ModuleScript" referent="RBXBEEF0000000000000000000000000002">
 			<Properties>
-				<BinaryString name="AttributesSerialize"></BinaryString>
-				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-				<bool name="DefinesCapabilities">false</bool>
-				<Content name="LinkedSource"></Content>
-				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-				<string name="Name">CaveGenerator</string>
-				<ProtectedString name="Source">-- CaveGenerator · детерминированная генерация сетки пещер для чанка
--- Сетка: g[z][x], x/z = 0..ChunkSize-1; true = стена, false = проход.
--- Гарантии: полость-якорь в центре, связность внутри чанка, симметричные проходы на границах.
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- CaveGenerator v2 · детерминированная генерация сетки чанка
+-- Топология: сквозные «потоки» (W-E + N-S), проходы границ, залы CA, якорь, flood fill.
+-- Сетка: g[z][x], true = стена.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
@@ -2027,14 +2054,14 @@ local function edgeSeed(cx: number, cz: number, axis: number): number
 	return h
 end
 
-local function borderPasses(cx: number, cz: number, axis: number): {number}
+local function borderPasses(cx: number, cz: number, axis: number): { number }
 	local rng = Random.new(edgeSeed(cx, cz, axis))
 	local out = {}
-	while #out &lt; CaveConfig.BorderPasses do
+	while #out < CaveConfig.BorderPasses do
 		local t = rng:NextInteger(2, S - 3)
 		local ok = true
 		for _, p in ipairs(out) do
-			if math.abs(p - t) &lt; 3 then
+			if math.abs(p - t) < 3 then
 				ok = false
 			end
 		end
@@ -2045,19 +2072,19 @@ local function borderPasses(cx: number, cz: number, axis: number): {number}
 	return out
 end
 
-local function newGrid(): {{boolean}}
+local function newGrid(): { { boolean } }
 	local g = {}
 	for z = 0, S - 1 do
 		local row = {}
 		for x = 0, S - 1 do
-			row[x] = false
+			row[x] = true
 		end
 		g[z] = row
 	end
 	return g
 end
 
-local function carveRect(g, x0, z0, x1, z1)
+local function carveRect(g, x0: number, z0: number, x1: number, z1: number)
 	x0 = math.max(1, x0)
 	z0 = math.max(1, z0)
 	x1 = math.min(S - 2, x1)
@@ -2069,131 +2096,220 @@ local function carveRect(g, x0, z0, x1, z1)
 	end
 end
 
-local function wallNeighbors(g, x, z): number
-	local n = 0
-	for dz = -1, 1 do
-		for dx = -1, 1 do
-			if dx ~= 0 or dz ~= 0 then
-				local wx, wz = x + dx, z + dz
-				if wx &lt; 0 or wx >= S or wz &lt; 0 or wz >= S or g[wz][wx] then
-					n += 1
+local function carveCell(g, x: number, z: number, w: number)
+	local half = math.floor((w - 1) / 2)
+	carveRect(g, x - half, z - half, x + math.floor(w / 2), z + math.floor(w / 2))
+end
+
+-- Горло прохода на границе: 3 клетки вдоль границы + 2 клетки вглубь.
+-- Без rng - одинаково с обеих сторон границы.
+local function carveThroat(g, side: number, t: number)
+	for d = -1, 1 do
+		if side == 0 then
+			g[t + d][0] = false
+			g[t + d][1] = false
+		elseif side == 1 then
+			g[0][t + d] = false
+			g[1][t + d] = false
+		elseif side == 2 then
+			g[t + d][S - 1] = false
+			g[t + d][S - 2] = false
+		else
+			g[S - 1][t + d] = false
+			g[S - 2][t + d] = false
+		end
+	end
+end
+
+-- Извилистый поток от (x0,z0) к (x1,z1): сегменты по 3-7 клеток по оси + виражи.
+local function carveFlow(g, rng, x0: number, z0: number, x1: number, z1: number)
+	local x, z = x0, z0
+	local w = CaveConfig.PathWidth
+	carveCell(g, x, z, w)
+	for _ = 1, 120 do
+		if x == x1 and z == z1 then
+			break
+		end
+		local dx, dz = x1 - x, z1 - z
+		local alongX
+		if dx == 0 then
+			alongX = false
+		elseif dz == 0 then
+			alongX = true
+		else
+			alongX = rng:NextNumber() < math.abs(dx) / (math.abs(dx) + math.abs(dz))
+		end
+		if alongX then
+			local n = math.min(math.abs(dx), rng:NextInteger(3, 7))
+			local dir = dx > 0 and 1 or -1
+			for _ = 1, n do
+				x += dir
+				carveCell(g, x, z, w)
+			end
+		else
+			local n = math.min(math.abs(dz), rng:NextInteger(3, 7))
+			local dir = dz > 0 and 1 or -1
+			for _ = 1, n do
+				z += dir
+				carveCell(g, x, z, w)
+			end
+		end
+		if rng:NextNumber() < 0.7 then
+			local wig = rng:NextInteger(-3, 3)
+			wig = math.clamp(wig, -math.abs(z1 - z) - 2, math.abs(z1 - z) + 2)
+			if wig ~= 0 then
+				local dir = wig > 0 and 1 or -1
+				for _ = 1, math.abs(wig) do
+					z += dir
+					carveCell(g, x, z, w)
 				end
 			end
 		end
 	end
-	return n
+	while x ~= x1 do
+		x += (x < x1) and 1 or -1
+		carveCell(g, x, z, w)
+	end
+	while z ~= z1 do
+		z += (z < z1) and 1 or -1
+		carveCell(g, x, z, w)
+	end
+end
+
+-- Короткий отводок от горла к ближайшему открытому месту (без лабиринта).
+local function carveSpur(g, x: number, z: number, tx: number, tz: number, maxLen: number)
+	local w = 2
+	local len = 0
+	local started = false
+	while (x ~= tx or z ~= tz) and len < maxLen do
+		if x ~= tx and (z == tz or math.abs(tx - x) >= math.abs(tz - z)) then
+			x += (x < tx) and 1 or -1
+		else
+			z += (z < tz) and 1 or -1
+		end
+		len += 1
+		if g[z][x] then
+			started = true
+			carveCell(g, x, z, w)
+		elseif started then
+			break
+		end
+	end
+end
+
+-- Органический зал: CA внутри квадрата, копия открытых клеток в сетку.
+local function carveChamber(g, rng, x0: number, z0: number, size: number)
+	local w = size + 1
+	local cells = {}
+	for z = 0, w do
+		cells[z] = {}
+		for x = 0, w do
+			cells[z][x] = rng:NextNumber() <= CaveConfig.ChamberWallChance
+		end
+	end
+	local function count(x: number, z: number): number
+		local n = 0
+		for dz = -1, 1 do
+			for dx = -1, 1 do
+				if dx ~= 0 or dz ~= 0 then
+					local nx, nz = x + dx, z + dz
+					if nx < 0 or nx > w or nz < 0 or nz > w or cells[nz][nx] then
+						n += 1
+					end
+				end
+			end
+		end
+		return n
+	end
+	for _ = 1, CaveConfig.ChamberSmoothIterations do
+		local nc = {}
+		for z = 0, w do
+			nc[z] = {}
+			for x = 0, w do
+				local n = count(x, z)
+				nc[z][x] = (cells[z][x] and n >= CaveConfig.ChamberCASurvive) or n >= CaveConfig.ChamberCABirth
+			end
+		end
+		cells = nc
+	end
+	local mid = math.floor(w / 2)
+	cells[mid][mid] = false
+	cells[mid][mid + 1] = false
+	cells[mid + 1][mid] = false
+	cells[mid + 1][mid + 1] = false
+	local seen = {}
+	local queue = { { mid, mid + 1 }, { mid, mid }, { mid + 1, mid }, { mid + 1, mid + 1 } }
+	for _, c in ipairs(queue) do
+		seen[c[2] * 32 + c[1]] = true
+	end
+	while #queue > 0 do
+		local c = table.remove(queue)
+		local x, z = c[1], c[2]
+		for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+			local nx, nz = x + d[1], z + d[2]
+			if nx >= 0 and nx <= w and nz >= 0 and nz <= w and not seen[nz * 32 + nx] and not cells[nz][nx] then
+				seen[nz * 32 + nx] = true
+				carveRect(g, x0 + nx - 1, z0 + nz - 1, x0 + nx + 1, z0 + nz + 1)
+				table.insert(queue, { nx, nz })
+			end
+		end
+	end
+	return x0 + mid, z0 + mid
 end
 
 function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 	local rng = Random.new(CaveGenerator.chunkSeed(cx, cz))
 	local g = newGrid()
 
-	for z = 1, S - 2 do
-		for x = 1, S - 2 do
-			g[z][x] = rng:NextNumber() &lt;= CaveConfig.WallChance
-		end
+	local wp = borderPasses(cx - 1, cz, 0)
+	local ep = borderPasses(cx, cz, 0)
+	local np = borderPasses(cx, cz - 1, 1)
+	local sp = borderPasses(cx, cz, 1)
+	for _, t in ipairs(wp) do
+		carveThroat(g, 0, t)
+	end
+	for _, t in ipairs(ep) do
+		carveThroat(g, 2, t)
+	end
+	for _, t in ipairs(np) do
+		carveThroat(g, 1, t)
+	end
+	for _, t in ipairs(sp) do
+		carveThroat(g, 3, t)
 	end
 
-	for _ = 1, CaveConfig.SmoothIterations do
-		local ng = newGrid()
-		for z = 0, S - 1 do
-			for x = 0, S - 1 do
-				local n = wallNeighbors(g, x, z)
-				ng[z][x] = (g[z][x] and n >= CaveConfig.CASurviveLimit) or n >= CaveConfig.CABirthLimit
-			end
-		end
-		g = ng
+	carveFlow(g, rng, 2, wp[1], C, C)
+	carveFlow(g, rng, C, C, S - 3, ep[1])
+	carveFlow(g, rng, 2, wp[2], S - 3, ep[2])
+	carveFlow(g, rng, np[1], 2, C, C)
+	carveFlow(g, rng, C, C, sp[1], S - 3)
+	if rng:NextNumber() < CaveConfig.SecondaryPathChance then
+		carveFlow(g, rng, np[2], 2, sp[2], S - 3)
+	else
+		carveSpur(g, np[2], 2, C, C, CaveConfig.SpurMaxLength)
+		carveSpur(g, sp[2], S - 3, C, C, CaveConfig.SpurMaxLength)
+	end
+
+	for _ = 1, CaveConfig.ChamberCount do
+		local size = rng:NextInteger(CaveConfig.ChamberSizeMin, CaveConfig.ChamberSizeMax)
+		local x0 = rng:NextInteger(2, S - 2 - size)
+		local z0 = rng:NextInteger(2, S - 2 - size)
+		carveChamber(g, rng, x0, z0, size)
+		carveSpur(g, x0 + math.floor(size / 2), z0 + math.floor(size / 2), C, C, S)
 	end
 
 	carveRect(g, C - 1, C - 1, C + 1, C + 1)
 
-	for _ = 1, CaveConfig.TunnelCount do
-		local x, z = C, C
-		for _ = 1, rng:NextInteger(16, 28) do
-			local dirs = {}
-			for d = 0, 3 do
-				local dx, dz = 0, 0
-				if d == 0 then
-					dx = 1
-				elseif d == 1 then
-					dx = -1
-				elseif d == 2 then
-					dz = 1
-				else
-					dz = -1
-				end
-				if x + dx >= 2 and x + dx &lt;= S - 3 and z + dz >= 2 and z + dz &lt;= S - 3 then
-					table.insert(dirs, {x = dx, z = dz})
-				end
-			end
-			local d = dirs[rng:NextInteger(1, #dirs)]
-			x += d.x
-			z += d.z
-			carveRect(g, x - 1, z - 1, x, z)
-		end
-	end
-
-	local openBorder = {}
-	for side = 0, 3 do
-		local passes
-		if side == 0 then
-			passes = borderPasses(cx - 1, cz, 0)
-		elseif side == 1 then
-			passes = borderPasses(cx, cz, 1)
-		elseif side == 2 then
-			passes = borderPasses(cx, cz, 0)
-		else
-			passes = borderPasses(cx, cz - 1, 1)
-		end
-		for _, t in ipairs(passes) do
-			local bx, bz
-			if side == 0 then
-				bx, bz = 0, t
-			elseif side == 1 then
-				bx, bz = t, 0
-			elseif side == 2 then
-				bx, bz = S - 1, t
-			else
-				bx, bz = t, S - 1
-			end
-			openBorder[bz * S + bx] = true
-			g[bz][bx] = false
-			local x, z = bx, bz
-			local moveX = (side == 0 or side == 2)
-			while x ~= C or z ~= C do
-				if moveX and x ~= C then
-					x += (x &lt; C) and 1 or -1
-				elseif z ~= C then
-					z += (z &lt; C) and 1 or -1
-				else
-					x += (x &lt; C) and 1 or -1
-				end
-				if x > 0 and x &lt; S - 1 and z > 0 and z &lt; S - 1 then
-					g[z][x] = false
-				end
-			end
-		end
-	end
-
-	for z = 0, S - 1 do
-		for x = 0, S - 1 do
-			if (z == 0 or z == S - 1 or x == 0 or x == S - 1) and not openBorder[z * S + x] then
-				g[z][x] = true
-			end
-		end
-	end
-
-	local visited = {}
-	local queue = {{x = C, z = C}}
-	visited[C * S + C] = true
+	local visited = { [C * S + C] = true }
+	local queue = { { x = C, z = C } }
 	while #queue > 0 do
 		local cell = table.remove(queue)
 		local x, z = cell.x, cell.z
-		for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+		for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
 			local nx, nz = x + d[1], z + d[2]
-			if nx >= 0 and nx &lt; S and nz >= 0 and nz &lt; S and not visited[nz * S + nx] and not g[nz][nx] then
+			if nx >= 0 and nx < S and nz >= 0 and nz < S and not visited[nz * S + nx] and not g[nz][nx] then
 				visited[nz * S + nx] = true
-				table.insert(queue, {x = nx, z = nz})
+				table.insert(queue, { x = nx, z = nz })
 			end
 		end
 	end
@@ -2208,6 +2324,34 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 	return g
 end
 
+local function hash2(x: number, z: number): number
+	local h = CaveConfig.WorldSeed % M
+	h = mix(h, x + 7001)
+	h = mix(h, z + 9001)
+	return (h % 100000) / 100000
+end
+
+local function fade(t: number): number
+	return t * t * (3 - 2 * t)
+end
+
+-- Плавная высота потолка: value noise по мировым клеткам, квантование шагом CeilStep.
+function CaveGenerator.ceilingHeightStuds(worldCellX: number, worldCellZ: number): number
+	local P = CaveConfig.NoiseWavelength
+	local fx, fz = worldCellX / P, worldCellZ / P
+	local x0, z0 = math.floor(fx), math.floor(fz)
+	local tx, tz = fade(fx - x0), fade(fz - z0)
+	local v00 = hash2(x0, z0)
+	local v10 = hash2(x0 + 1, z0)
+	local v01 = hash2(x0, z0 + 1)
+	local v11 = hash2(x0 + 1, z0 + 1)
+	local a = v00 + (v10 - v00) * tx
+	local b = v01 + (v11 - v01) * tx
+	local v = a + (b - a) * tz
+	local h = CaveConfig.CeilMin + v * (CaveConfig.CeilMax - CaveConfig.CeilMin)
+	return math.floor(h / CaveConfig.CeilStep + 0.5) * CaveConfig.CeilStep
+end
+
 function CaveGenerator.cellWorldPosition(cx: number, cz: number, x: number, z: number): Vector3
 	local cell = CaveConfig.CellSize
 	return Vector3.new((cx * S + x) * cell, 0, (cz * S + z) * cell)
@@ -2217,27 +2361,35 @@ function CaveGenerator.anchorPosition(cx: number, cz: number): Vector3
 	return CaveGenerator.cellWorldPosition(cx, cz, C, C) + Vector3.new(CaveConfig.CellSize / 2, 3, CaveConfig.CellSize / 2)
 end
 
+
 return CaveGenerator
-</ProtectedString>
+]]></ProtectedString>
+				<string name="ScriptGuid">{40CB97E9-4488-4AEF-9863-BED40B8E2C65}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">CaveGenerator</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71d3cf85b8ec85750b20373b000003e1</UniqueId>
 			</Properties>
 		</Item>
 		<Item class="ModuleScript" referent="RBXDEAD0000000000000000000000000003">
 			<Properties>
-				<BinaryString name="AttributesSerialize"></BinaryString>
-				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-				<bool name="DefinesCapabilities">false</bool>
-				<Content name="LinkedSource"></Content>
-				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-				<string name="Name">ChunkBuilder</string>
-				<ProtectedString name="Source">-- ChunkBuilder · сборка геометрии чанка из сетки CaveGenerator
--- Пол и потолок: по одной плите на чанк. Стены: жадное слияние горизонтальных прогонов.
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- ChunkBuilder · сборка геометрии чанка из сетки CaveGenerator
+-- v2: потолок с плавной переменной высотой (по клеткам), стены до CeilMax.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
+local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 
 local S = CaveConfig.ChunkSize
 local CELL = CaveConfig.CellSize
-local H = CaveConfig.CavernHeight
+local H = CaveConfig.CeilMax
+local STEP = CaveConfig.CeilStep
 
 local ChunkBuilder = {}
 
@@ -2274,19 +2426,34 @@ function ChunkBuilder.buildChunk(cx: number, cz: number, grid): Model
 		material = Enum.Material.Concrete,
 	}, model)
 
-	newPart({
-		size = Vector3.new(S * CELL, 4, S * CELL),
-		cframe = CFrame.new(ox + (S * CELL) / 2, H + 2, oz + (S * CELL) / 2),
-		color = CaveConfig.CeilingColor,
-		material = Enum.Material.Concrete,
-	}, model)
+	for z = 0, S - 1 do
+		local x = 0
+		while x < S do
+			if not grid[z][x] then
+				local h = CaveGenerator.ceilingHeightStuds(cx * S + x, cz * S + z)
+				local x0 = x
+				while x < S and not grid[z][x] and CaveGenerator.ceilingHeightStuds(cx * S + x, cz * S + z) == h do
+					x += 1
+				end
+				local len = x - x0
+				newPart({
+					size = Vector3.new(len * CELL, STEP, CELL),
+					cframe = CFrame.new(ox + (x0 + len / 2) * CELL, h + STEP / 2, oz + (z + 0.5) * CELL),
+					color = CaveConfig.CeilingColor,
+					material = Enum.Material.Concrete,
+				}, model)
+			else
+				x += 1
+			end
+		end
+	end
 
 	for z = 0, S - 1 do
 		local x = 0
-		while x &lt; S do
+		while x < S do
 			if grid[z][x] then
 				local x0 = x
-				while x &lt; S and grid[z][x] do
+				while x < S and grid[z][x] do
 					x += 1
 				end
 				local len = x - x0
@@ -2318,7 +2485,17 @@ function ChunkBuilder.removeChunk(cx: number, cz: number)
 end
 
 return ChunkBuilder
-</ProtectedString>
+]]></ProtectedString>
+				<string name="ScriptGuid">{C96EBA60-05D8-49A0-88FF-90A59025CC5F}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ChunkBuilder</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71d3cf85b8ec85750b20373b000003e2</UniqueId>
 			</Properties>
 		</Item>
 	</Item>
@@ -2337,30 +2514,28 @@ return ChunkBuilder
 		</Properties>
 		<Item class="Script" referent="RBXA1100000000000000000000000000000F">
 			<Properties>
-				<BinaryString name="AttributesSerialize"></BinaryString>
-				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-				<bool name="DefinesCapabilities">false</bool>
-				<Content name="LinkedSource"></Content>
-				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-				<string name="Name">Main</string>
-				<ProtectedString name="Source">-- Main · точка входа сервера (Фаза 1: генератор + стриминг чанков)
--- Bootstrap стартовой зоны и спавн игроков в якоре чанка (0,0).
+				<ProtectedString name="Source"><![CDATA[-- Main · точка входа сервера (Фаза 1, задача 1: CaveGenerator)
+-- Генерирует стартовые чанки 3x3 вокруг (0,0) и спавнит игроков в якорной точке.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
-local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
+local ChunkBuilder = require(ReplicatedStorage:WaitForChild("ChunkBuilder"))
+
+-- стартовые чанки 3x3 вокруг (0,0)
+for dz = -1, 1 do
+	for dx = -1, 1 do
+		local grid = CaveGenerator.generateChunkGrid(dx, dz)
+		ChunkBuilder.buildChunk(dx, dz, grid)
+	end
+end
 
 -- базовый Baseplate больше не нужен: только пещера
 local bp = workspace:FindFirstChild("Baseplate")
 if bp then
 	bp:Destroy()
 end
-
--- старт: предзагрузка чанков вокруг (0,0) + бесконечный стриминг вокруг игроков
-ChunkManager.bootstrap(0, 0)
-ChunkManager.start()
 
 local spawnPos = CaveGenerator.anchorPosition(0, 0)
 
@@ -2381,153 +2556,21 @@ for _, plr in ipairs(Players:GetPlayers()) do
 	onPlayer(plr)
 end
 
-print("[Caves] Мир запущен: bootstrap вокруг (0,0), стриминг чанков активен, спавн в якоре")
-</ProtectedString>
-			</Properties>
-		</Item>
-		<Item class="ModuleScript" referent="RBXCAFEBABE0000000000000000000010">
-			<Properties>
+print("[Caves] Стартовые чанки сгенерированы (3x3), спавн в якоре (0,0)")
+]]></ProtectedString>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<token name="RunContext">0</token>
+				<string name="ScriptGuid">{09CFCF0B-576A-4674-9ABD-1E6057D31BC3}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 				<bool name="DefinesCapabilities">false</bool>
-				<Content name="LinkedSource"></Content>
 				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-				<string name="Name">ChunkManager</string>
-				<ProtectedString name="Source">-- ChunkManager · стриминг чанков вокруг игроков (Фаза 1, задача 2)
--- Реестр чанков: догрузка в радиусе ViewRadius вокруг каждого игрока,
--- выгрузка за UnloadRadius от ВСЕХ игроков сразу (кооп 1-4, D003).
--- Генерация детерминированная: выгруженный чанк восстанавливается бит-в-бит.
-
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
-
-local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
-local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
-local ChunkBuilder = require(ReplicatedStorage:WaitForChild("ChunkBuilder"))
-
-local CHUNK_STUDS = CaveConfig.ChunkSize * CaveConfig.CellSize
-local VIEW_R = CaveConfig.ViewRadius
-local UNLOAD_R = CaveConfig.UnloadRadius
-local TICK = 0.25 -- период проверки, с
-local MAX_PER_TICK = 2 -- максимум генераций за тик (троттлинг)
-
-local ChunkManager = {}
-local loaded = {} -- key "cx,cz" -> {model, cx, cz}
-local running = false
-
-local function keyOf(cx: number, cz: number): string
-	return cx .. "," .. cz
-end
-
-function ChunkManager.isLoaded(cx: number, cz: number): boolean
-	return loaded[keyOf(cx, cz)] ~= nil
-end
-
-function ChunkManager.ensureChunk(cx: number, cz: number)
-	local k = keyOf(cx, cz)
-	if loaded[k] then
-		return
-	end
-	local model = ChunkBuilder.buildChunk(cx, cz, CaveGenerator.generateChunkGrid(cx, cz))
-	loaded[k] = { model = model, cx = cx, cz = cz }
-end
-
-function ChunkManager.unloadChunk(cx: number, cz: number)
-	if loaded[keyOf(cx, cz)] then
-		ChunkBuilder.removeChunk(cx, cz)
-		loaded[keyOf(cx, cz)] = nil
-	end
-end
-
--- синхронная предзагрузка квадрата чанков вокруг точки (при старте сервера)
-function ChunkManager.bootstrap(cx: number, cz: number)
-	for dz = -VIEW_R, VIEW_R do
-		for dx = -VIEW_R, VIEW_R do
-			ChunkManager.ensureChunk(cx + dx, cz + dz)
-		end
-	end
-end
-
-local function playerChunks()
-	local out = {}
-	for _, plr in ipairs(Players:GetPlayers()) do
-		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-		if root then
-			table.insert(out, {
-				cx = math.floor(root.Position.X / CHUNK_STUDS),
-				cz = math.floor(root.Position.Z / CHUNK_STUDS),
-			})
-		end
-	end
-	return out
-end
-
-local function tick()
-	local players = playerChunks()
-	if #players == 0 then
-		return
-	end
-
-	-- выгрузка: чанк должен быть дальше UnloadRadius от каждого игрока
-	local unloadLimit = UNLOAD_R * UNLOAD_R
-	for _, rec in pairs(loaded) do
-		local keep = false
-		for _, pc in ipairs(players) do
-			local dx, dz = rec.cx - pc.cx, rec.cz - pc.cz
-			if dx * dx + dz * dz &lt;= unloadLimit then
-				keep = true
-				break
-			end
-		end
-		if not keep then
-			ChunkManager.unloadChunk(rec.cx, rec.cz)
-		end
-	end
-
-	-- догрузка: ближайшие к игрокам отсутствующие чанки, не более MAX_PER_TICK
-	local wanted = {}
-	for _, pc in ipairs(players) do
-		for dz = -VIEW_R, VIEW_R do
-			for dx = -VIEW_R, VIEW_R do
-				local cx, cz = pc.cx + dx, pc.cz + dz
-				local k = keyOf(cx, cz)
-				if not loaded[k] then
-					local d = dx * dx + dz * dz
-					if not wanted[k] or wanted[k].d > d then
-						wanted[k] = { cx = cx, cz = cz, d = d }
-					end
-				end
-			end
-		end
-	end
-	local list = {}
-	for _, w in pairs(wanted) do
-		table.insert(list, w)
-	end
-	table.sort(list, function(a, b)
-		return a.d &lt; b.d
-	end)
-	for i = 1, math.min(#list, MAX_PER_TICK) do
-		ChunkManager.ensureChunk(list[i].cx, list[i].cz)
-	end
-end
-
--- фоновый цикл проверки (троттлинг TICK, приоритет ближних чанков)
-function ChunkManager.start()
-	if running then
-		return
-	end
-	running = true
-	task.spawn(function()
-		while true do
-			task.wait(TICK)
-			tick()
-		end
-	end)
-end
-
-return ChunkManager
-</ProtectedString>
+				<string name="Name">Main</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71d3cf85b8ec85750b20373b000003e3</UniqueId>
 			</Properties>
 		</Item>
 	</Item>
@@ -2542,21 +2585,6 @@ return ChunkManager
 			<int64 name="SourceAssetId">-1</int64>
 			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003c2</UniqueId>
-		</Properties>
-	</Item>
-	<Item class="ServiceVisibilityService" referent="RBX0944B449993F4DC081DB0219B6ED011A">
-		<Properties>
-			<BinaryString name="HiddenServices">AAAAAA==</BinaryString>
-			<BinaryString name="VisibleServices">AAAAAA==</BinaryString>
-			<BinaryString name="AttributesSerialize"></BinaryString>
-			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-			<bool name="DefinesCapabilities">false</bool>
-			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-			<string name="Name">ServiceVisibilityService</string>
-			<BinaryString name="SerializedOverrides"></BinaryString>
-			<int64 name="SourceAssetId">-1</int64>
-			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
-			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003d1</UniqueId>
 		</Properties>
 	</Item>
 	<Item class="VideoService" referent="RBXEBC5638A1E364C929E7D26BA2285F6AC">
