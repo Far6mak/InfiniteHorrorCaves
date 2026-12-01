@@ -8,6 +8,7 @@
 ### Added
 - Инициализация репозитория: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `.gitignore`.
 - Игровая документация: концепция Infinite Horror: Caves (см. `docs/GDD.md`).
+- `place/InfiniteHorrorCaves.rbxlx` — первый импорт плейса (пустой проект из Roblox Studio).
 
 ### Changed
 - Политика хранения (решение D001): в GitHub загружаются только `.rbxlx`-файлы плейсов + документация; `.gitignore` больше не игнорирует `.rbxlx`; каталог `src/` (отдельные `.luau`) удалён как несоответствующий политике.
