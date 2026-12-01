@@ -2343,28 +2343,24 @@ return ChunkBuilder
 				<Content name="LinkedSource"></Content>
 				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
 				<string name="Name">Main</string>
-				<ProtectedString name="Source">-- Main · точка входа сервера (Фаза 1, задача 1: CaveGenerator)
--- Генерирует стартовые чанки 3x3 вокруг (0,0) и спавнит игроков в якорной точке.
+				<ProtectedString name="Source">-- Main · точка входа сервера (Фаза 1: генератор + стриминг чанков)
+-- Bootstrap стартовой зоны и спавн игроков в якоре чанка (0,0).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
-local ChunkBuilder = require(ReplicatedStorage:WaitForChild("ChunkBuilder"))
-
--- стартовые чанки 3x3 вокруг (0,0)
-for dz = -1, 1 do
-	for dx = -1, 1 do
-		local grid = CaveGenerator.generateChunkGrid(dx, dz)
-		ChunkBuilder.buildChunk(dx, dz, grid)
-	end
-end
+local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
 
 -- базовый Baseplate больше не нужен: только пещера
 local bp = workspace:FindFirstChild("Baseplate")
 if bp then
 	bp:Destroy()
 end
+
+-- старт: предзагрузка чанков вокруг (0,0) + бесконечный стриминг вокруг игроков
+ChunkManager.bootstrap(0, 0)
+ChunkManager.start()
 
 local spawnPos = CaveGenerator.anchorPosition(0, 0)
 
@@ -2385,7 +2381,7 @@ for _, plr in ipairs(Players:GetPlayers()) do
 	onPlayer(plr)
 end
 
-print("[Caves] Стартовые чанки сгенерированы (3x3), спавн в якоре (0,0)")
+print("[Caves] Мир запущен: bootstrap вокруг (0,0), стриминг чанков активен, спавн в якоре")
 </ProtectedString>
 			</Properties>
 		</Item>
