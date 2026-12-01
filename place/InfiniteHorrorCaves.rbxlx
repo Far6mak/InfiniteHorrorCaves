@@ -755,7 +755,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 	<Item class="Players" referent="RBX7E2629427A6A40AEA50E7D03DA675CB5">
 		<Properties>
 			<bool name="BanningEnabled">true</bool>
-			<bool name="CharacterAutoLoads">true</bool>
+			<bool name="CharacterAutoLoads">false</bool>
 			<int name="MaxPlayersInternal">30</int>
 			<int name="PreferredPlayersInternal">30</int>
 			<float name="RespawnTime">3</float>
@@ -1294,7 +1294,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			<token name="AvatarJointUpgrade_SerializedRollout">2</token>
 			<float name="CameraMaxZoomDistance">128</float>
 			<float name="CameraMinZoomDistance">0.5</float>
-			<token name="CameraMode">0</token>
+			<token name="CameraMode">1</token>
 			<bool name="CharacterBreakJointsOnDeath">false</bool>
 			<float name="CharacterJumpHeight">7.19999981</float>
 			<float name="CharacterJumpPower">50</float>
@@ -2513,14 +2513,18 @@ return TerrainWriter</ProtectedString>
 		</Properties>
 		<Item class="Script" referent="RBXA1100000000000000000000000000000F">
 			<Properties>
-				<ProtectedString name="Source">-- Main | server entry point (Phase 1: generator + infinite streaming)
--- Bootstrap chunk grid around (0,0) and start streaming. Spawn on the floor ramp.
+				<ProtectedString name="Source">-- Main | server entry point (Phase 1: generator + infinite streaming + simple characters)
+-- Bootstrap chunk grid around (0,0), start streaming, spawn custom rigs instead of default avatars.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
-local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
+local CaveGenerator = ReplicatedStorage:WaitForChild("CaveGenerator")
 local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
+local SimpleCharacter = require(script.Parent:WaitForChild("SimpleCharacter"))
+
+-- custom characters instead of default avatars
+Players.CharacterAutoLoads = false
 
 -- remove leftover Baseplate so terrain is the only ground
 local bp = workspace:FindFirstChild("Baseplate")
@@ -2533,18 +2537,14 @@ ChunkManager.start()
 
 local anchor = CaveGenerator.anchorPosition(0, 0)
 local floorY = CaveGenerator.floorHeightStuds(math.floor(anchor.X / 4), math.floor(anchor.Z / 4))
-local spawnPos = Vector3.new(anchor.X, floorY + 4, anchor.Z)
 
-local function onCharacter(char: Model)
-	task.wait(0.5)
-	char:PivotTo(CFrame.new(spawnPos))
+-- pivot so the rig's root bottom lands ~0.2 studs above the floor
+local function getSpawnCFrame(): CFrame
+	return CFrame.new(Vector3.new(anchor.X, floorY + 1.2, anchor.Z))
 end
 
 local function onPlayer(plr: Player)
-	if plr.Character then
-		onCharacter(plr.Character)
-	end
-	plr.CharacterAdded:Connect(onCharacter)
+	SimpleCharacter.spawnFor(plr, getSpawnCFrame)
 end
 
 Players.PlayerAdded:Connect(onPlayer)
@@ -2552,7 +2552,7 @@ for _, plr in ipairs(Players:GetPlayers()) do
 	onPlayer(plr)
 end
 
-print("[Caves] World started: terrain chunks around (0,0), streaming active")</ProtectedString>
+print("[Caves] World started: terrain around (0,0), streaming active, custom characters enabled")</ProtectedString>
 				<bool name="Disabled">false</bool>
 				<Content name="LinkedSource"><null></null></Content>
 				<token name="RunContext">0</token>
@@ -2717,7 +2717,119 @@ return ChunkManager
 				<UniqueId name="UniqueId">71d3cf85b8ec85750b20373b000003f5</UniqueId>
 			</Properties>
 		</Item>
-	</Item>
+	<Item class="ModuleScript" referent="RBXSIMPLECHAR00000000000000001">
+			<Properties>
+				<ProtectedString name="Source">-- SimpleCharacter | custom minimal rig (server-side)
+-- Infinite Horror: Caves | Phase 1 (MVP)
+-- Replaces the default Roblox avatar with a simple dark figure:
+--   HumanoidRootPart (invisible, physics) + Body (collisions) + Head (camera focus).
+-- First person is set via StarterPlayer.CameraMode = LockFirstPerson;
+-- Roblox auto-hides the local character parts, so the owner sees pure 1st person,
+-- while other players (co-op, D003) see a dark mannequin.
+
+local Players = game:GetService("Players")
+
+local SimpleCharacter = {}
+
+local RESPAWN_DELAY = 3
+local BODY_COLOR = Color3.fromRGB(25, 22, 26)
+
+local function makePart(name: string, size: Vector3, opts: { collide: boolean?, transparent: boolean?, ball: boolean? }): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = BODY_COLOR
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = opts.collide or false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Transparency = opts.transparent and 1 or 0
+	if opts.ball then
+		p.Shape = Enum.PartType.Ball
+	end
+	return p
+end
+
+local function weld(root: BasePart, limb: BasePart, jointName: string, c0: CFrame)
+	local m = Instance.new("Motor6D")
+	m.Name = jointName
+	m.Part0 = root
+	m.Part1 = limb
+	m.C0 = c0
+	m.Parent = limb
+end
+
+local function build(playerName: string): Model
+	local model = Instance.new("Model")
+	model.Name = playerName
+
+	local root = makePart("HumanoidRootPart", Vector3.new(2, 2, 1), { transparent = true })
+	model.PrimaryPart = root
+	root.Parent = model
+
+	local body = makePart("Body", Vector3.new(1.6, 3, 1), { collide = true })
+	weld(root, body, "RootJoint", CFrame.new(0, 2, 0))
+	body.Parent = model
+
+	local head = makePart("Head", Vector3.new(1.2, 1.2, 1.2), { ball = true })
+	weld(root, head, "Neck", CFrame.new(0, 4.8, 0))
+	head.Parent = model
+
+	local humanoid = Instance.new("Humanoid")
+	humanoid.HipHeight = 0
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.BreakJointsOnDeath = false
+	humanoid.MaxHealth = 100
+	humanoid.Health = 100
+	humanoid.Parent = model
+
+	return model
+end
+
+function SimpleCharacter.spawnFor(player: Player, getSpawnCFrame: () -&gt; CFrame)
+	if not player.Parent then
+		return -- left the game before spawn
+	end
+	if player.Character then
+		player.Character:Destroy()
+	end
+
+	local model = build(player.Name)
+	model:PivotTo(getSpawnCFrame())
+	model.Parent = workspace
+	player.Character = model
+
+	pcall(function()
+		model.PrimaryPart:SetNetworkOwner(player)
+	end)
+
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	humanoid.Died:Connect(function()
+		task.delay(RESPAWN_DELAY, function()
+			-- respawn only if this model is still the player's current character
+			if player.Parent and player.Character == model then
+				SimpleCharacter.spawnFor(player, getSpawnCFrame)
+			end
+		end)
+	end)
+end
+
+return SimpleCharacter</ProtectedString>
+				<string name="ScriptGuid">{4E7D2A51-9B84-4C3F-A6DE-2F5B08A17C22}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">SimpleCharacter</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71e662124e9e16fd0b202347000005e1</UniqueId>
+			</Properties>
+		</Item></Item>
 	<Item class="ServerStorage" referent="RBXFE59DC56DB504C6DB57733824858310D">
 		<Properties>
 			<BinaryString name="AttributesSerialize"></BinaryString>
