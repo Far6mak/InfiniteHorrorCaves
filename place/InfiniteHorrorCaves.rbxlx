@@ -2403,8 +2403,10 @@ return CaveGenerator
 		<Item class="ModuleScript" referent="RBXDEAD0000000000000000000000000003">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source"><![CDATA[-- ChunkBuilder · сборка геометрии чанка из сетки CaveGenerator
--- v2: потолок с плавной переменной высотой (по клеткам), стены до CeilMax.
+				<ProtectedString name="Source">-- TerrainWriter | chunk geometry v3: SmoothTerrain voxels with fractional occupancy
+-- 1 terrain voxel = 1 world cell (4 studs). Rock is a solid mass; open cells
+-- carve air between floorY and ceilY. Fractional occupancy at the boundaries
+-- makes the engine render smooth rounded walls, ramps and wavy ceilings.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
@@ -2412,110 +2414,83 @@ local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 
 local S = CaveConfig.ChunkSize
 local CELL = CaveConfig.CellSize
-local H = CaveConfig.CeilMax
-local STEP = CaveConfig.CeilStep
+local Y0 = CaveConfig.TerrainYMin
+local Y1 = CaveConfig.TerrainYTop
+local RES = 4 -- WriteVoxels resolution (studs)
+local NY = math.floor((Y1 - Y0) / RES)
 
-local ChunkBuilder = {}
+local ROCK = CaveConfig.RockMaterial
+local AIR = Enum.Material.Air
 
-local function chunkFolder(): Folder
-	local f = workspace:FindFirstChild("WorldChunks")
-	if not f then
-		f = Instance.new("Folder")
-		f.Name = "WorldChunks"
-		f.Parent = workspace
-	end
-	return f
-end
+local TerrainWriter = {}
 
-local function newPart(props, parent: Instance)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.Size = props.size
-	p.CFrame = props.cframe
-	p.Color = props.color
-	p.Material = props.material
-	p.Parent = parent
-end
-
-function ChunkBuilder.buildChunk(cx: number, cz: number, grid): Model
-	local model = Instance.new("Model")
-	model.Name = "Chunk_" .. cx .. "_" .. cz
+local function chunkRegion(cx: number, cz: number): Region3
 	local ox = cx * S * CELL
 	local oz = cz * S * CELL
+	return Region3.new(Vector3.new(ox, Y0, oz), Vector3.new(ox + S * CELL, Y1, oz + S * CELL))
+end
 
-	newPart({
-		size = Vector3.new(S * CELL, 4, S * CELL),
-		cframe = CFrame.new(ox + (S * CELL) / 2, -2, oz + (S * CELL) / 2),
-		color = CaveConfig.FloorColor,
-		material = Enum.Material.Concrete,
-	}, model)
+-- Solid quarters of a voxel row [y0, y1] over an OPEN cell:
+-- rock below floorY and above ceilY, air between them. 1 quarter = 1 stud.
+local function solidQuarters(y0: number, y1: number, floorY: number, ceilY: number): number
+	local q = 0
+	if floorY &gt;= y1 then
+		q += y1 - y0
+	elseif floorY &gt; y0 then
+		q += floorY - y0
+	end
+	if ceilY &lt;= y0 then
+		q += y1 - y0
+	elseif ceilY &lt; y1 then
+		q += y1 - ceilY
+	end
+	return q
+end
 
-	for z = 0, S - 1 do
-		local x = 0
-		while x < S do
-			if not grid[z][x] then
-				local h = CaveGenerator.ceilingHeightStuds(cx * S + x, cz * S + z)
-				local x0 = x
-				while x < S and not grid[z][x] and CaveGenerator.ceilingHeightStuds(cx * S + x, cz * S + z) == h do
-					x += 1
-				end
-				local len = x - x0
-				newPart({
-					size = Vector3.new(len * CELL, STEP, CELL),
-					cframe = CFrame.new(ox + (x0 + len / 2) * CELL, h + STEP / 2, oz + (z + 0.5) * CELL),
-					color = CaveConfig.CeilingColor,
-					material = Enum.Material.Concrete,
-				}, model)
-			else
-				x += 1
+function TerrainWriter.writeChunk(cx: number, cz: number, grid)
+	local wox = cx * S
+	local woz = cz * S
+	local materials = {}
+	local occupancy = {}
+	for vx = 1, S do
+		materials[vx] = {}
+		occupancy[vx] = {}
+		for vy = 1, NY do
+			materials[vx][vy] = {}
+			occupancy[vx][vy] = {}
+		end
+	end
+	for vx = 1, S do
+		local wx = wox + vx - 1
+		for vz = 1, S do
+			local wz = woz + vz - 1
+			local floorY = CaveGenerator.floorHeightStuds(wx, wz)
+			local ceilY = CaveGenerator.ceilingHeightStuds(wx, wz)
+			local isWall = grid[vz - 1][vx - 1] -- grid[z][x], 0-based
+			for vy = 1, NY do
+				local y0 = Y0 + (vy - 1) * RES
+				local y1 = y0 + RES
+				local q = isWall and RES or solidQuarters(y0, y1, floorY, ceilY)
+				if q &lt; 0 then q = 0 elseif q &gt; RES then q = RES end
+				occupancy[vx][vy][vz] = q / RES
+				materials[vx][vy][vz] = (q &gt; 0) and ROCK or AIR
 			end
 		end
 	end
-
-	for z = 0, S - 1 do
-		local x = 0
-		while x < S do
-			if grid[z][x] then
-				local x0 = x
-				while x < S and grid[z][x] do
-					x += 1
-				end
-				local len = x - x0
-				newPart({
-					size = Vector3.new(len * CELL, H, CELL),
-					cframe = CFrame.new(ox + (x0 + len / 2) * CELL, H / 2, oz + (z + 0.5) * CELL),
-					color = CaveConfig.WallColor,
-					material = Enum.Material.Slate,
-				}, model)
-			else
-				x += 1
-			end
-		end
-	end
-
-	model.Parent = chunkFolder()
-	return model
+	workspace.Terrain:WriteVoxels(chunkRegion(cx, cz), RES, materials, occupancy)
 end
 
-function ChunkBuilder.removeChunk(cx: number, cz: number)
-	local f = workspace:FindFirstChild("WorldChunks")
-	if not f then
-		return
-	end
-	local m = f:FindFirstChild("Chunk_" .. cx .. "_" .. cz)
-	if m then
-		m:Destroy()
-	end
+function TerrainWriter.removeChunk(cx: number, cz: number)
+	workspace.Terrain:FillRegion(chunkRegion(cx, cz), RES, AIR)
 end
 
-return ChunkBuilder
-]]></ProtectedString>
+return TerrainWriter</ProtectedString>
 				<string name="ScriptGuid">{C96EBA60-05D8-49A0-88FF-90A59025CC5F}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 				<bool name="DefinesCapabilities">false</bool>
 				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-				<string name="Name">ChunkBuilder</string>
+				<string name="Name">TerrainWriter</string>
 				<BinaryString name="SerializedOverrides"></BinaryString>
 				<int64 name="SourceAssetId">-1</int64>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
@@ -2538,8 +2513,8 @@ return ChunkBuilder
 		</Properties>
 		<Item class="Script" referent="RBXA1100000000000000000000000000000F">
 			<Properties>
-				<ProtectedString name="Source"><![CDATA[-- Main В· С‚РѕС‡РєР° РІС…РѕРґР° СЃРµСЂРІРµСЂР° (Р¤Р°Р·Р° 1: РіРµРЅРµСЂР°С‚РѕСЂ + СЃС‚СЂРёРјРёРЅРі С‡Р°РЅРєРѕРІ)
--- Bootstrap СЃС‚Р°СЂС‚РѕРІРѕР№ Р·РѕРЅС‹ Рё СЃРїР°РІРЅ РёРіСЂРѕРєРѕРІ РІ СЏРєРѕСЂРµ С‡Р°РЅРєР° (0,0).
+				<ProtectedString name="Source">-- Main | server entry point (Phase 1: generator + infinite streaming)
+-- Bootstrap chunk grid around (0,0) and start streaming. Spawn on the floor ramp.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -2547,17 +2522,18 @@ local Players = game:GetService("Players")
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
 
--- Р±Р°Р·РѕРІС‹Р№ Baseplate Р±РѕР»СЊС€Рµ РЅРµ РЅСѓР¶РµРЅ: С‚РѕР»СЊРєРѕ РїРµС‰РµСЂР°
+-- remove leftover Baseplate so terrain is the only ground
 local bp = workspace:FindFirstChild("Baseplate")
 if bp then
 	bp:Destroy()
 end
 
--- СЃС‚Р°СЂС‚: РїСЂРµРґР·Р°РіСЂСѓР·РєР° С‡Р°РЅРєРѕРІ РІРѕРєСЂСѓРі (0,0) + Р±РµСЃРєРѕРЅРµС‡РЅС‹Р№ СЃС‚СЂРёРјРёРЅРі РІРѕРєСЂСѓРі РёРіСЂРѕРєРѕРІ
 ChunkManager.bootstrap(0, 0)
 ChunkManager.start()
 
-local spawnPos = CaveGenerator.anchorPosition(0, 0)
+local anchor = CaveGenerator.anchorPosition(0, 0)
+local floorY = CaveGenerator.floorHeightStuds(math.floor(anchor.X / 4), math.floor(anchor.Z / 4))
+local spawnPos = Vector3.new(anchor.X, floorY + 4, anchor.Z)
 
 local function onCharacter(char: Model)
 	task.wait(0.5)
@@ -2576,8 +2552,7 @@ for _, plr in ipairs(Players:GetPlayers()) do
 	onPlayer(plr)
 end
 
-print("[Caves] РњРёСЂ Р·Р°РїСѓС‰РµРЅ: bootstrap РІРѕРєСЂСѓРі (0,0), СЃС‚СЂРёРјРёРЅРі С‡Р°РЅРєРѕРІ Р°РєС‚РёРІРµРЅ, СЃРїР°РІРЅ РІ СЏРєРѕСЂРµ")
-]]></ProtectedString>
+print("[Caves] World started: terrain chunks around (0,0), streaming active")</ProtectedString>
 				<bool name="Disabled">false</bool>
 				<Content name="LinkedSource"><null></null></Content>
 				<token name="RunContext">0</token>
@@ -2595,26 +2570,26 @@ print("[Caves] РњРёСЂ Р·Р°РїСѓС‰РµРЅ: bootstrap РІРѕР�
 		</Item>
 		<Item class="ModuleScript" referent="RBXC0FE0000000000000000000000000004">
 			<Properties>
-				<ProtectedString name="Source"><![CDATA[-- ChunkManager В· СЃС‚СЂРёРјРёРЅРі С‡Р°РЅРєРѕРІ РІРѕРєСЂСѓРі РёРіСЂРѕРєРѕРІ (Р¤Р°Р·Р° 1, Р·Р°РґР°С‡Р° 2)
--- Р РµРµСЃС‚СЂ С‡Р°РЅРєРѕРІ: РґРѕРіСЂСѓР·РєР° РІ СЂР°РґРёСѓСЃРµ ViewRadius РІРѕРєСЂСѓРі РєР°Р¶РґРѕРіРѕ РёРіСЂРѕРєР°,
--- РІС‹РіСЂСѓР·РєР° Р·Р° UnloadRadius РѕС‚ Р’РЎР•РҐ РёРіСЂРѕРєРѕРІ СЃСЂР°Р·Сѓ (РєРѕРѕРї 1-4, D003).
--- Р“РµРЅРµСЂР°С†РёСЏ РґРµС‚РµСЂРјРёРЅРёСЂРѕРІР°РЅРЅР°СЏ: РІС‹РіСЂСѓР¶РµРЅРЅС‹Р№ С‡Р°РЅРє РІРѕСЃСЃС‚Р°РЅР°РІР»РёРІР°РµС‚СЃСЏ Р±РёС‚-РІ-Р±РёС‚.
+				<ProtectedString name="Source">-- ChunkManager Р’В· РЎРѓРЎвЂљРЎР‚Р С‘Р СР С‘Р Р…Р С– РЎвЂЎР В°Р Р…Р С”Р С•Р Р† Р Р†Р С•Р С”РЎР‚РЎС“Р С– Р С‘Р С–РЎР‚Р С•Р С”Р С•Р Р† (Р В¤Р В°Р В·Р В° 1, Р В·Р В°Р Т‘Р В°РЎвЂЎР В° 2)
+-- Р В Р ВµР ВµРЎРѓРЎвЂљРЎР‚ РЎвЂЎР В°Р Р…Р С”Р С•Р Р†: Р Т‘Р С•Р С–РЎР‚РЎС“Р В·Р С”Р В° Р Р† РЎР‚Р В°Р Т‘Р С‘РЎС“РЎРѓР Вµ ViewRadius Р Р†Р С•Р С”РЎР‚РЎС“Р С– Р С”Р В°Р В¶Р Т‘Р С•Р С–Р С• Р С‘Р С–РЎР‚Р С•Р С”Р В°,
+-- Р Р†РЎвЂ№Р С–РЎР‚РЎС“Р В·Р С”Р В° Р В·Р В° UnloadRadius Р С•РЎвЂљ Р вЂ™Р РЋР вЂўР Тђ Р С‘Р С–РЎР‚Р С•Р С”Р С•Р Р† РЎРѓРЎР‚Р В°Р В·РЎС“ (Р С”Р С•Р С•Р С— 1-4, D003).
+-- Р вЂњР ВµР Р…Р ВµРЎР‚Р В°РЎвЂ Р С‘РЎРЏ Р Т‘Р ВµРЎвЂљР ВµРЎР‚Р СР С‘Р Р…Р С‘РЎР‚Р С•Р Р†Р В°Р Р…Р Р…Р В°РЎРЏ: Р Р†РЎвЂ№Р С–РЎР‚РЎС“Р В¶Р ВµР Р…Р Р…РЎвЂ№Р в„– РЎвЂЎР В°Р Р…Р С” Р Р†Р С•РЎРѓРЎРѓРЎвЂљР В°Р Р…Р В°Р Р†Р В»Р С‘Р Р†Р В°Р ВµРЎвЂљРЎРѓРЎРЏ Р В±Р С‘РЎвЂљ-Р Р†-Р В±Р С‘РЎвЂљ.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
-local ChunkBuilder = require(ReplicatedStorage:WaitForChild("ChunkBuilder"))
+local TerrainWriter = require(ReplicatedStorage:WaitForChild("TerrainWriter"))
 
 local CHUNK_STUDS = CaveConfig.ChunkSize * CaveConfig.CellSize
 local VIEW_R = CaveConfig.ViewRadius
 local UNLOAD_R = CaveConfig.UnloadRadius
-local TICK = 0.25 -- РїРµСЂРёРѕРґ РїСЂРѕРІРµСЂРєРё, СЃ
-local MAX_PER_TICK = 2 -- РјР°РєСЃРёРјСѓРј РіРµРЅРµСЂР°С†РёР№ Р·Р° С‚РёРє (С‚СЂРѕС‚С‚Р»РёРЅРі)
+local TICK = 0.25 -- Р С—Р ВµРЎР‚Р С‘Р С•Р Т‘ Р С—РЎР‚Р С•Р Р†Р ВµРЎР‚Р С”Р С‘, РЎРѓ
+local MAX_PER_TICK = 2 -- Р СР В°Р С”РЎРѓР С‘Р СРЎС“Р С Р С–Р ВµР Р…Р ВµРЎР‚Р В°РЎвЂ Р С‘Р в„– Р В·Р В° РЎвЂљР С‘Р С” (РЎвЂљРЎР‚Р С•РЎвЂљРЎвЂљР В»Р С‘Р Р…Р С–)
 
 local ChunkManager = {}
-local loaded = {} -- key "cx,cz" -> {model, cx, cz}
+local loaded = {} -- key "cx,cz" -&gt; {model, cx, cz}
 local running = false
 
 local function keyOf(cx: number, cz: number): string
@@ -2630,18 +2605,18 @@ function ChunkManager.ensureChunk(cx: number, cz: number)
 	if loaded[k] then
 		return
 	end
-	local model = ChunkBuilder.buildChunk(cx, cz, CaveGenerator.generateChunkGrid(cx, cz))
-	loaded[k] = { model = model, cx = cx, cz = cz }
+	TerrainWriter.writeChunk(cx, cz, CaveGenerator.generateChunkGrid(cx, cz))
+	loaded[k] = { cx = cx, cz = cz }
 end
 
 function ChunkManager.unloadChunk(cx: number, cz: number)
 	if loaded[keyOf(cx, cz)] then
-		ChunkBuilder.removeChunk(cx, cz)
+		TerrainWriter.removeChunk(cx, cz)
 		loaded[keyOf(cx, cz)] = nil
 	end
 end
 
--- СЃРёРЅС…СЂРѕРЅРЅР°СЏ РїСЂРµРґР·Р°РіСЂСѓР·РєР° РєРІР°РґСЂР°С‚Р° С‡Р°РЅРєРѕРІ РІРѕРєСЂСѓРі С‚РѕС‡РєРё (РїСЂРё СЃС‚Р°СЂС‚Рµ СЃРµСЂРІРµСЂР°)
+-- РЎРѓР С‘Р Р…РЎвЂ¦РЎР‚Р С•Р Р…Р Р…Р В°РЎРЏ Р С—РЎР‚Р ВµР Т‘Р В·Р В°Р С–РЎР‚РЎС“Р В·Р С”Р В° Р С”Р Р†Р В°Р Т‘РЎР‚Р В°РЎвЂљР В° РЎвЂЎР В°Р Р…Р С”Р С•Р Р† Р Р†Р С•Р С”РЎР‚РЎС“Р С– РЎвЂљР С•РЎвЂЎР С”Р С‘ (Р С—РЎР‚Р С‘ РЎРѓРЎвЂљР В°РЎР‚РЎвЂљР Вµ РЎРѓР ВµРЎР‚Р Р†Р ВµРЎР‚Р В°)
 function ChunkManager.bootstrap(cx: number, cz: number)
 	for dz = -VIEW_R, VIEW_R do
 		for dx = -VIEW_R, VIEW_R do
@@ -2670,13 +2645,13 @@ local function tick()
 		return
 	end
 
-	-- РІС‹РіСЂСѓР·РєР°: С‡Р°РЅРє РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РґР°Р»СЊС€Рµ UnloadRadius РѕС‚ РєР°Р¶РґРѕРіРѕ РёРіСЂРѕРєР°
+	-- Р Р†РЎвЂ№Р С–РЎР‚РЎС“Р В·Р С”Р В°: РЎвЂЎР В°Р Р…Р С” Р Т‘Р С•Р В»Р В¶Р ВµР Р… Р В±РЎвЂ№РЎвЂљРЎРЉ Р Т‘Р В°Р В»РЎРЉРЎв‚¬Р Вµ UnloadRadius Р С•РЎвЂљ Р С”Р В°Р В¶Р Т‘Р С•Р С–Р С• Р С‘Р С–РЎР‚Р С•Р С”Р В°
 	local unloadLimit = UNLOAD_R * UNLOAD_R
 	for _, rec in pairs(loaded) do
 		local keep = false
 		for _, pc in ipairs(players) do
 			local dx, dz = rec.cx - pc.cx, rec.cz - pc.cz
-			if dx * dx + dz * dz <= unloadLimit then
+			if dx * dx + dz * dz &lt;= unloadLimit then
 				keep = true
 				break
 			end
@@ -2686,7 +2661,7 @@ local function tick()
 		end
 	end
 
-	-- РґРѕРіСЂСѓР·РєР°: Р±Р»РёР¶Р°Р№С€РёРµ Рє РёРіСЂРѕРєР°Рј РѕС‚СЃСѓС‚СЃС‚РІСѓСЋС‰РёРµ С‡Р°РЅРєРё, РЅРµ Р±РѕР»РµРµ MAX_PER_TICK
+	-- Р Т‘Р С•Р С–РЎР‚РЎС“Р В·Р С”Р В°: Р В±Р В»Р С‘Р В¶Р В°Р в„–РЎв‚¬Р С‘Р Вµ Р С” Р С‘Р С–РЎР‚Р С•Р С”Р В°Р С Р С•РЎвЂљРЎРѓРЎС“РЎвЂљРЎРѓРЎвЂљР Р†РЎС“РЎР‹РЎвЂ°Р С‘Р Вµ РЎвЂЎР В°Р Р…Р С”Р С‘, Р Р…Р Вµ Р В±Р С•Р В»Р ВµР Вµ MAX_PER_TICK
 	local wanted = {}
 	for _, pc in ipairs(players) do
 		for dz = -VIEW_R, VIEW_R do
@@ -2695,7 +2670,7 @@ local function tick()
 				local k = keyOf(cx, cz)
 				if not loaded[k] then
 					local d = dx * dx + dz * dz
-					if not wanted[k] or wanted[k].d > d then
+					if not wanted[k] or wanted[k].d &gt; d then
 						wanted[k] = { cx = cx, cz = cz, d = d }
 					end
 				end
@@ -2707,14 +2682,14 @@ local function tick()
 		table.insert(list, w)
 	end
 	table.sort(list, function(a, b)
-		return a.d < b.d
+		return a.d &lt; b.d
 	end)
 	for i = 1, math.min(#list, MAX_PER_TICK) do
 		ChunkManager.ensureChunk(list[i].cx, list[i].cz)
 	end
 end
 
--- С„РѕРЅРѕРІС‹Р№ С†РёРєР» РїСЂРѕРІРµСЂРєРё (С‚СЂРѕС‚С‚Р»РёРЅРі TICK, РїСЂРёРѕСЂРёС‚РµС‚ Р±Р»РёР¶РЅРёС… С‡Р°РЅРєРѕРІ)
+-- РЎвЂћР С•Р Р…Р С•Р Р†РЎвЂ№Р в„– РЎвЂ Р С‘Р С”Р В» Р С—РЎР‚Р С•Р Р†Р ВµРЎР‚Р С”Р С‘ (РЎвЂљРЎР‚Р С•РЎвЂљРЎвЂљР В»Р С‘Р Р…Р С– TICK, Р С—РЎР‚Р С‘Р С•РЎР‚Р С‘РЎвЂљР ВµРЎвЂљ Р В±Р В»Р С‘Р В¶Р Р…Р С‘РЎвЂ¦ РЎвЂЎР В°Р Р…Р С”Р С•Р Р†)
 function ChunkManager.start()
 	if running then
 		return
@@ -2729,7 +2704,7 @@ function ChunkManager.start()
 end
 
 return ChunkManager
-]]></ProtectedString>
+</ProtectedString>
 				<string name="ScriptGuid">{4E7D2A51-9B84-4C3F-A6DE-2F5B08A17C22}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
