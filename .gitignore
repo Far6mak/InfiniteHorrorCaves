@@ -21,6 +21,10 @@ cline-export/
 
 # Roblox Studio слепки (.rbxlx — XML, редактируемый; .rbxl — бинарный, приоритет за .rbxlx)
 *.rbxl
+# Lock-файлы Studio (проект открыт в Studio)
+*.rbxl.lock
+*.rbxlx.lock
+*.lock
 
 # НЕ игнорируем исходники и документацию
 !.gitkeep
