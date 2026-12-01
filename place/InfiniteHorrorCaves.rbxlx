@@ -2030,11 +2030,11 @@ end
 local function borderPasses(cx: number, cz: number, axis: number): {number}
 	local rng = Random.new(edgeSeed(cx, cz, axis))
 	local out = {}
-	while #out < CaveConfig.BorderPasses do
+	while #out &lt; CaveConfig.BorderPasses do
 		local t = rng:NextInteger(2, S - 3)
 		local ok = true
 		for _, p in ipairs(out) do
-			if math.abs(p - t) < 3 then
+			if math.abs(p - t) &lt; 3 then
 				ok = false
 			end
 		end
@@ -2075,7 +2075,7 @@ local function wallNeighbors(g, x, z): number
 		for dx = -1, 1 do
 			if dx ~= 0 or dz ~= 0 then
 				local wx, wz = x + dx, z + dz
-				if wx < 0 or wx >= S or wz < 0 or wz >= S or g[wz][wx] then
+				if wx &lt; 0 or wx >= S or wz &lt; 0 or wz >= S or g[wz][wx] then
 					n += 1
 				end
 			end
@@ -2090,7 +2090,7 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 
 	for z = 1, S - 2 do
 		for x = 1, S - 2 do
-			g[z][x] = rng:NextNumber() <= CaveConfig.WallChance
+			g[z][x] = rng:NextNumber() &lt;= CaveConfig.WallChance
 		end
 	end
 
@@ -2122,7 +2122,7 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 				else
 					dz = -1
 				end
-				if x + dx >= 2 and x + dx <= S - 3 and z + dz >= 2 and z + dz <= S - 3 then
+				if x + dx >= 2 and x + dx &lt;= S - 3 and z + dz >= 2 and z + dz &lt;= S - 3 then
 					table.insert(dirs, {x = dx, z = dz})
 				end
 			end
@@ -2162,13 +2162,13 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 			local moveX = (side == 0 or side == 2)
 			while x ~= C or z ~= C do
 				if moveX and x ~= C then
-					x += (x < C) and 1 or -1
+					x += (x &lt; C) and 1 or -1
 				elseif z ~= C then
-					z += (z < C) and 1 or -1
+					z += (z &lt; C) and 1 or -1
 				else
-					x += (x < C) and 1 or -1
+					x += (x &lt; C) and 1 or -1
 				end
-				if x > 0 and x < S - 1 and z > 0 and z < S - 1 then
+				if x > 0 and x &lt; S - 1 and z > 0 and z &lt; S - 1 then
 					g[z][x] = false
 				end
 			end
@@ -2191,7 +2191,7 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 		local x, z = cell.x, cell.z
 		for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
 			local nx, nz = x + d[1], z + d[2]
-			if nx >= 0 and nx < S and nz >= 0 and nz < S and not visited[nz * S + nx] and not g[nz][nx] then
+			if nx >= 0 and nx &lt; S and nz >= 0 and nz &lt; S and not visited[nz * S + nx] and not g[nz][nx] then
 				visited[nz * S + nx] = true
 				table.insert(queue, {x = nx, z = nz})
 			end
@@ -2283,10 +2283,10 @@ function ChunkBuilder.buildChunk(cx: number, cz: number, grid): Model
 
 	for z = 0, S - 1 do
 		local x = 0
-		while x < S do
+		while x &lt; S do
 			if grid[z][x] then
 				local x0 = x
-				while x < S and grid[z][x] do
+				while x &lt; S and grid[z][x] do
 					x += 1
 				end
 				local len = x - x0
