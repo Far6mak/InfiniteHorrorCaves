@@ -2221,6 +2221,106 @@ return CaveGenerator
 </ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBXDEAD0000000000000000000000000003">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<Content name="LinkedSource"></Content>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ChunkBuilder</string>
+				<ProtectedString name="Source">-- ChunkBuilder · сборка геометрии чанка из сетки CaveGenerator
+-- Пол и потолок: по одной плите на чанк. Стены: жадное слияние горизонтальных прогонов.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
+
+local S = CaveConfig.ChunkSize
+local CELL = CaveConfig.CellSize
+local H = CaveConfig.CavernHeight
+
+local ChunkBuilder = {}
+
+local function chunkFolder(): Folder
+	local f = workspace:FindFirstChild("WorldChunks")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "WorldChunks"
+		f.Parent = workspace
+	end
+	return f
+end
+
+local function newPart(props, parent: Instance)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Size = props.size
+	p.CFrame = props.cframe
+	p.Color = props.color
+	p.Material = props.material
+	p.Parent = parent
+end
+
+function ChunkBuilder.buildChunk(cx: number, cz: number, grid): Model
+	local model = Instance.new("Model")
+	model.Name = "Chunk_" .. cx .. "_" .. cz
+	local ox = cx * S * CELL
+	local oz = cz * S * CELL
+
+	newPart({
+		size = Vector3.new(S * CELL, 4, S * CELL),
+		cframe = CFrame.new(ox + (S * CELL) / 2, -2, oz + (S * CELL) / 2),
+		color = CaveConfig.FloorColor,
+		material = Enum.Material.Concrete,
+	}, model)
+
+	newPart({
+		size = Vector3.new(S * CELL, 4, S * CELL),
+		cframe = CFrame.new(ox + (S * CELL) / 2, H + 2, oz + (S * CELL) / 2),
+		color = CaveConfig.CeilingColor,
+		material = Enum.Material.Concrete,
+	}, model)
+
+	for z = 0, S - 1 do
+		local x = 0
+		while x < S do
+			if grid[z][x] then
+				local x0 = x
+				while x < S and grid[z][x] do
+					x += 1
+				end
+				local len = x - x0
+				newPart({
+					size = Vector3.new(len * CELL, H, CELL),
+					cframe = CFrame.new(ox + (x0 + len / 2) * CELL, H / 2, oz + (z + 0.5) * CELL),
+					color = CaveConfig.WallColor,
+					material = Enum.Material.Slate,
+				}, model)
+			else
+				x += 1
+			end
+		end
+	end
+
+	model.Parent = chunkFolder()
+	return model
+end
+
+function ChunkBuilder.removeChunk(cx: number, cz: number)
+	local f = workspace:FindFirstChild("WorldChunks")
+	if not f then
+		return
+	end
+	local m = f:FindFirstChild("Chunk_" .. cx .. "_" .. cz)
+	if m then
+		m:Destroy()
+	end
+end
+
+return ChunkBuilder
+</ProtectedString>
+			</Properties>
+		</Item>
 	</Item>
 	<Item class="ServerScriptService" referent="RBX48DFEBB0DE9344F282F55FD338EC341D">
 		<Properties>
