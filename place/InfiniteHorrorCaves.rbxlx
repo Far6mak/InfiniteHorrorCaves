@@ -1940,6 +1940,51 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003c0</UniqueId>
 		</Properties>
+		<Item class="ModuleScript" referent="RBXCA11E0000000000000000000000000001">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<Content name="LinkedSource"></Content>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">CaveConfig</string>
+				<ProtectedString name="Source">-- CaveConfig · константы генерации мира
+-- Infinite Horror: Caves · Фаза 1 (MVP)
+
+local CaveConfig = {}
+
+-- Мир / чанки
+CaveConfig.WorldSeed = 777001 -- сид мира: детерминизм f(seed, chunkX, chunkZ)
+CaveConfig.ChunkSize = 32 -- клеток в чанке по X и Z
+CaveConfig.CellSize = 4 -- studs на клетку
+CaveConfig.CavernHeight = 40 -- высота пещеры: пол до потолка (studs)
+
+-- Cellular Automata
+CaveConfig.WallChance = 0.46 -- шанс стартовой стены
+CaveConfig.SmoothIterations = 4 -- итерации сглаживания
+CaveConfig.CASurviveLimit = 4 -- соседей-стен, чтобы стена выжила
+CaveConfig.CABirthLimit = 5 -- соседей-стен, чтобы пол стал стеной
+
+-- Тоннели и связность (внутри чанка)
+CaveConfig.TunnelCount = 3 -- количество random-walk тоннелей
+CaveConfig.TunnelWidth = 2 -- ширина тоннеля в клетках
+
+-- Соединители между чанками
+CaveConfig.BorderPasses = 2 -- гарантированных проходов на каждую сторону
+
+-- Стриминг чанков (для ChunkManager, задача 2)
+CaveConfig.ViewRadius = 2 -- радиус прогрузки
+CaveConfig.UnloadRadius = 4 -- радиус выгрузки
+
+-- Геометрия
+CaveConfig.WallColor = Color3.fromRGB(88, 84, 82)
+CaveConfig.FloorColor = Color3.fromRGB(63, 60, 58)
+CaveConfig.CeilingColor = Color3.fromRGB(52, 50, 48)
+
+return CaveConfig
+</ProtectedString>
+			</Properties>
+		</Item>
 	</Item>
 	<Item class="ServerScriptService" referent="RBX48DFEBB0DE9344F282F55FD338EC341D">
 		<Properties>
