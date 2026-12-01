@@ -2335,6 +2335,60 @@ return ChunkBuilder
 			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003c1</UniqueId>
 		</Properties>
+		<Item class="Script" referent="RBXA1100000000000000000000000000000F">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<Content name="LinkedSource"></Content>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">Main</string>
+				<ProtectedString name="Source">-- Main · точка входа сервера (Фаза 1, задача 1: CaveGenerator)
+-- Генерирует стартовые чанки 3x3 вокруг (0,0) и спавнит игроков в якорной точке.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
+local ChunkBuilder = require(ReplicatedStorage:WaitForChild("ChunkBuilder"))
+
+-- стартовые чанки 3x3 вокруг (0,0)
+for dz = -1, 1 do
+	for dx = -1, 1 do
+		local grid = CaveGenerator.generateChunkGrid(dx, dz)
+		ChunkBuilder.buildChunk(dx, dz, grid)
+	end
+end
+
+-- базовый Baseplate больше не нужен: только пещера
+local bp = workspace:FindFirstChild("Baseplate")
+if bp then
+	bp:Destroy()
+end
+
+local spawnPos = CaveGenerator.anchorPosition(0, 0)
+
+local function onCharacter(char: Model)
+	task.wait(0.5)
+	char:PivotTo(CFrame.new(spawnPos))
+end
+
+local function onPlayer(plr: Player)
+	if plr.Character then
+		onCharacter(plr.Character)
+	end
+	plr.CharacterAdded:Connect(onCharacter)
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, plr in ipairs(Players:GetPlayers()) do
+	onPlayer(plr)
+end
+
+print("[Caves] Стартовые чанки сгенерированы (3x3), спавн в якоре (0,0)")
+</ProtectedString>
+			</Properties>
+		</Item>
 	</Item>
 	<Item class="ServerStorage" referent="RBXFE59DC56DB504C6DB57733824858310D">
 		<Properties>
