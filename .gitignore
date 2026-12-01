@@ -19,11 +19,8 @@ cline-export/
 *.orig
 *.BACKUP.*
 
-# Roblox Studio слепки (не тащим бинарные плейсы без явного решения)
+# Roblox Studio слепки (.rbxlx — XML, редактируемый; .rbxl — бинарный, приоритет за .rbxlx)
 *.rbxl
-*.rbxlx
-*.rbxm
-*.rbxmx
 
-# НЕ игнорируем исходники luau и документацию
+# НЕ игнорируем исходники и документацию
 !.gitkeep
