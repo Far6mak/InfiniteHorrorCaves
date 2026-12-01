@@ -2389,6 +2389,151 @@ print("[Caves] Стартовые чанки сгенерированы (3x3), �
 </ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBXCAFEBABE0000000000000000000010">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<Content name="LinkedSource"></Content>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ChunkManager</string>
+				<ProtectedString name="Source">-- ChunkManager · стриминг чанков вокруг игроков (Фаза 1, задача 2)
+-- Реестр чанков: догрузка в радиусе ViewRadius вокруг каждого игрока,
+-- выгрузка за UnloadRadius от ВСЕХ игроков сразу (кооп 1-4, D003).
+-- Генерация детерминированная: выгруженный чанк восстанавливается бит-в-бит.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
+local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
+local ChunkBuilder = require(ReplicatedStorage:WaitForChild("ChunkBuilder"))
+
+local CHUNK_STUDS = CaveConfig.ChunkSize * CaveConfig.CellSize
+local VIEW_R = CaveConfig.ViewRadius
+local UNLOAD_R = CaveConfig.UnloadRadius
+local TICK = 0.25 -- период проверки, с
+local MAX_PER_TICK = 2 -- максимум генераций за тик (троттлинг)
+
+local ChunkManager = {}
+local loaded = {} -- key "cx,cz" -> {model, cx, cz}
+local running = false
+
+local function keyOf(cx: number, cz: number): string
+	return cx .. "," .. cz
+end
+
+function ChunkManager.isLoaded(cx: number, cz: number): boolean
+	return loaded[keyOf(cx, cz)] ~= nil
+end
+
+function ChunkManager.ensureChunk(cx: number, cz: number)
+	local k = keyOf(cx, cz)
+	if loaded[k] then
+		return
+	end
+	local model = ChunkBuilder.buildChunk(cx, cz, CaveGenerator.generateChunkGrid(cx, cz))
+	loaded[k] = { model = model, cx = cx, cz = cz }
+end
+
+function ChunkManager.unloadChunk(cx: number, cz: number)
+	if loaded[keyOf(cx, cz)] then
+		ChunkBuilder.removeChunk(cx, cz)
+		loaded[keyOf(cx, cz)] = nil
+	end
+end
+
+-- синхронная предзагрузка квадрата чанков вокруг точки (при старте сервера)
+function ChunkManager.bootstrap(cx: number, cz: number)
+	for dz = -VIEW_R, VIEW_R do
+		for dx = -VIEW_R, VIEW_R do
+			ChunkManager.ensureChunk(cx + dx, cz + dz)
+		end
+	end
+end
+
+local function playerChunks()
+	local out = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			table.insert(out, {
+				cx = math.floor(root.Position.X / CHUNK_STUDS),
+				cz = math.floor(root.Position.Z / CHUNK_STUDS),
+			})
+		end
+	end
+	return out
+end
+
+local function tick()
+	local players = playerChunks()
+	if #players == 0 then
+		return
+	end
+
+	-- выгрузка: чанк должен быть дальше UnloadRadius от каждого игрока
+	local unloadLimit = UNLOAD_R * UNLOAD_R
+	for _, rec in pairs(loaded) do
+		local keep = false
+		for _, pc in ipairs(players) do
+			local dx, dz = rec.cx - pc.cx, rec.cz - pc.cz
+			if dx * dx + dz * dz &lt;= unloadLimit then
+				keep = true
+				break
+			end
+		end
+		if not keep then
+			ChunkManager.unloadChunk(rec.cx, rec.cz)
+		end
+	end
+
+	-- догрузка: ближайшие к игрокам отсутствующие чанки, не более MAX_PER_TICK
+	local wanted = {}
+	for _, pc in ipairs(players) do
+		for dz = -VIEW_R, VIEW_R do
+			for dx = -VIEW_R, VIEW_R do
+				local cx, cz = pc.cx + dx, pc.cz + dz
+				local k = keyOf(cx, cz)
+				if not loaded[k] then
+					local d = dx * dx + dz * dz
+					if not wanted[k] or wanted[k].d > d then
+						wanted[k] = { cx = cx, cz = cz, d = d }
+					end
+				end
+			end
+		end
+	end
+	local list = {}
+	for _, w in pairs(wanted) do
+		table.insert(list, w)
+	end
+	table.sort(list, function(a, b)
+		return a.d &lt; b.d
+	end)
+	for i = 1, math.min(#list, MAX_PER_TICK) do
+		ChunkManager.ensureChunk(list[i].cx, list[i].cz)
+	end
+end
+
+-- фоновый цикл проверки (троттлинг TICK, приоритет ближних чанков)
+function ChunkManager.start()
+	if running then
+		return
+	end
+	running = true
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			tick()
+		end
+	end)
+end
+
+return ChunkManager
+</ProtectedString>
+			</Properties>
+		</Item>
 	</Item>
 	<Item class="ServerStorage" referent="RBXFE59DC56DB504C6DB57733824858310D">
 		<Properties>
