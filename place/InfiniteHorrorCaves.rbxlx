@@ -1985,6 +1985,242 @@ return CaveConfig
 </ProtectedString>
 			</Properties>
 		</Item>
+		<Item class="ModuleScript" referent="RBXBEEF0000000000000000000000000002">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<Content name="LinkedSource"></Content>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">CaveGenerator</string>
+				<ProtectedString name="Source">-- CaveGenerator · детерминированная генерация сетки пещер для чанка
+-- Сетка: g[z][x], x/z = 0..ChunkSize-1; true = стена, false = проход.
+-- Гарантии: полость-якорь в центре, связность внутри чанка, симметричные проходы на границах.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
+
+local S = CaveConfig.ChunkSize
+local C = math.floor(S / 2)
+local M = 2147483647
+
+local CaveGenerator = {}
+
+local function mix(h: number, v: number): number
+	h = (h + v * 7919) % M
+	h = (h * 48271 + 17) % M
+	return h
+end
+
+function CaveGenerator.chunkSeed(cx: number, cz: number): number
+	local h = CaveConfig.WorldSeed % M
+	h = mix(h, cx + 1013)
+	h = mix(h, cz + 2027)
+	return h
+end
+
+local function edgeSeed(cx: number, cz: number, axis: number): number
+	local h = CaveConfig.WorldSeed % M
+	h = mix(h, cx + 3001)
+	h = mix(h, cz + 4001)
+	h = mix(h, axis + 5003)
+	return h
+end
+
+local function borderPasses(cx: number, cz: number, axis: number): {number}
+	local rng = Random.new(edgeSeed(cx, cz, axis))
+	local out = {}
+	while #out < CaveConfig.BorderPasses do
+		local t = rng:NextInteger(2, S - 3)
+		local ok = true
+		for _, p in ipairs(out) do
+			if math.abs(p - t) < 3 then
+				ok = false
+			end
+		end
+		if ok then
+			table.insert(out, t)
+		end
+	end
+	return out
+end
+
+local function newGrid(): {{boolean}}
+	local g = {}
+	for z = 0, S - 1 do
+		local row = {}
+		for x = 0, S - 1 do
+			row[x] = false
+		end
+		g[z] = row
+	end
+	return g
+end
+
+local function carveRect(g, x0, z0, x1, z1)
+	x0 = math.max(1, x0)
+	z0 = math.max(1, z0)
+	x1 = math.min(S - 2, x1)
+	z1 = math.min(S - 2, z1)
+	for z = z0, z1 do
+		for x = x0, x1 do
+			g[z][x] = false
+		end
+	end
+end
+
+local function wallNeighbors(g, x, z): number
+	local n = 0
+	for dz = -1, 1 do
+		for dx = -1, 1 do
+			if dx ~= 0 or dz ~= 0 then
+				local wx, wz = x + dx, z + dz
+				if wx < 0 or wx >= S or wz < 0 or wz >= S or g[wz][wx] then
+					n += 1
+				end
+			end
+		end
+	end
+	return n
+end
+
+function CaveGenerator.generateChunkGrid(cx: number, cz: number)
+	local rng = Random.new(CaveGenerator.chunkSeed(cx, cz))
+	local g = newGrid()
+
+	for z = 1, S - 2 do
+		for x = 1, S - 2 do
+			g[z][x] = rng:NextNumber() <= CaveConfig.WallChance
+		end
+	end
+
+	for _ = 1, CaveConfig.SmoothIterations do
+		local ng = newGrid()
+		for z = 0, S - 1 do
+			for x = 0, S - 1 do
+				local n = wallNeighbors(g, x, z)
+				ng[z][x] = (g[z][x] and n >= CaveConfig.CASurviveLimit) or n >= CaveConfig.CABirthLimit
+			end
+		end
+		g = ng
+	end
+
+	carveRect(g, C - 1, C - 1, C + 1, C + 1)
+
+	for _ = 1, CaveConfig.TunnelCount do
+		local x, z = C, C
+		for _ = 1, rng:NextInteger(16, 28) do
+			local dirs = {}
+			for d = 0, 3 do
+				local dx, dz = 0, 0
+				if d == 0 then
+					dx = 1
+				elseif d == 1 then
+					dx = -1
+				elseif d == 2 then
+					dz = 1
+				else
+					dz = -1
+				end
+				if x + dx >= 2 and x + dx <= S - 3 and z + dz >= 2 and z + dz <= S - 3 then
+					table.insert(dirs, {x = dx, z = dz})
+				end
+			end
+			local d = dirs[rng:NextInteger(1, #dirs)]
+			x += d.x
+			z += d.z
+			carveRect(g, x - 1, z - 1, x, z)
+		end
+	end
+
+	local openBorder = {}
+	for side = 0, 3 do
+		local passes
+		if side == 0 then
+			passes = borderPasses(cx - 1, cz, 0)
+		elseif side == 1 then
+			passes = borderPasses(cx, cz, 1)
+		elseif side == 2 then
+			passes = borderPasses(cx, cz, 0)
+		else
+			passes = borderPasses(cx, cz - 1, 1)
+		end
+		for _, t in ipairs(passes) do
+			local bx, bz
+			if side == 0 then
+				bx, bz = 0, t
+			elseif side == 1 then
+				bx, bz = t, 0
+			elseif side == 2 then
+				bx, bz = S - 1, t
+			else
+				bx, bz = t, S - 1
+			end
+			openBorder[bz * S + bx] = true
+			g[bz][bx] = false
+			local x, z = bx, bz
+			local moveX = (side == 0 or side == 2)
+			while x ~= C or z ~= C do
+				if moveX and x ~= C then
+					x += (x < C) and 1 or -1
+				elseif z ~= C then
+					z += (z < C) and 1 or -1
+				else
+					x += (x < C) and 1 or -1
+				end
+				if x > 0 and x < S - 1 and z > 0 and z < S - 1 then
+					g[z][x] = false
+				end
+			end
+		end
+	end
+
+	for z = 0, S - 1 do
+		for x = 0, S - 1 do
+			if (z == 0 or z == S - 1 or x == 0 or x == S - 1) and not openBorder[z * S + x] then
+				g[z][x] = true
+			end
+		end
+	end
+
+	local visited = {}
+	local queue = {{x = C, z = C}}
+	visited[C * S + C] = true
+	while #queue > 0 do
+		local cell = table.remove(queue)
+		local x, z = cell.x, cell.z
+		for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+			local nx, nz = x + d[1], z + d[2]
+			if nx >= 0 and nx < S and nz >= 0 and nz < S and not visited[nz * S + nx] and not g[nz][nx] then
+				visited[nz * S + nx] = true
+				table.insert(queue, {x = nx, z = nz})
+			end
+		end
+	end
+	for z = 0, S - 1 do
+		for x = 0, S - 1 do
+			if not g[z][x] and not visited[z * S + x] then
+				g[z][x] = true
+			end
+		end
+	end
+
+	return g
+end
+
+function CaveGenerator.cellWorldPosition(cx: number, cz: number, x: number, z: number): Vector3
+	local cell = CaveConfig.CellSize
+	return Vector3.new((cx * S + x) * cell, 0, (cz * S + z) * cell)
+end
+
+function CaveGenerator.anchorPosition(cx: number, cz: number): Vector3
+	return CaveGenerator.cellWorldPosition(cx, cz, C, C) + Vector3.new(CaveConfig.CellSize / 2, 3, CaveConfig.CellSize / 2)
+end
+
+return CaveGenerator
+</ProtectedString>
+			</Properties>
+		</Item>
 	</Item>
 	<Item class="ServerScriptService" referent="RBX48DFEBB0DE9344F282F55FD338EC341D">
 		<Properties>
