@@ -2519,7 +2519,7 @@ return TerrainWriter</ProtectedString>
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
-local CaveGenerator = ReplicatedStorage:WaitForChild("CaveGenerator")
+local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
 local SimpleCharacter = require(script.Parent:WaitForChild("SimpleCharacter"))
 
@@ -2552,7 +2552,8 @@ for _, plr in ipairs(Players:GetPlayers()) do
 	onPlayer(plr)
 end
 
-print("[Caves] World started: terrain around (0,0), streaming active, custom characters enabled")</ProtectedString>
+print("[Caves] World started: terrain around (0,0), streaming active, custom characters enabled").
+</ProtectedString>
 				<bool name="Disabled">false</bool>
 				<Content name="LinkedSource"><null></null></Content>
 				<token name="RunContext">0</token>
