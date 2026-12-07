@@ -2909,11 +2909,11 @@ return StaminaService</ProtectedString>
 	<Item class="Lighting" referent="RBX2D1268C9371949928FE4566C126B6A88">
 		<Properties>
 			<Color3 name="Ambient">
-				<R>0.274509817</R>
-				<G>0.274509817</G>
-				<B>0.274509817</B>
+				<R>0.04</R>
+				<G>0.04</G>
+				<B>0.05</B>
 			</Color3>
-			<float name="Brightness">3</float>
+			<float name="Brightness">0.7</float>
 			<Color3 name="ColorShift_Bottom">
 				<R>0</R>
 				<G>0</G>
@@ -2924,31 +2924,31 @@ return StaminaService</ProtectedString>
 				<G>0</G>
 				<B>0</B>
 			</Color3>
-			<float name="EnvironmentDiffuseScale">1</float>
-			<float name="EnvironmentSpecularScale">1</float>
+			<float name="EnvironmentDiffuseScale">0.3</float>
+			<float name="EnvironmentSpecularScale">0.15</float>
 			<float name="ExposureCompensation">0</float>
 			<token name="ExtendLightRangeTo120">0</token>
 			<Color3 name="FogColor">
-				<R>0.752941251</R>
-				<G>0.752941251</G>
-				<B>0.752941251</B>
+				<R>0.01</R>
+				<G>0.01</G>
+				<B>0.015</B>
 			</Color3>
-			<float name="FogEnd">100000</float>
+			<float name="FogEnd">150</float>
 			<float name="FogStart">0</float>
 			<float name="GeographicLatitude">0</float>
 			<bool name="GlobalShadows">true</bool>
 			<token name="LightAttenuationMode">0</token>
 			<token name="LightingStyle">1</token>
 			<Color3 name="OutdoorAmbient">
-				<R>0.274509817</R>
-				<G>0.274509817</G>
-				<B>0.274509817</B>
+				<R>0</R>
+				<G>0</G>
+				<B>0</B>
 			</Color3>
 			<bool name="Outlines">false</bool>
 			<bool name="PrioritizeLightingQuality">true</bool>
 			<float name="ShadowSoftness">0.200000003</float>
-			<token name="Technology">3</token>
-			<string name="TimeOfDay">14:30:00</string>
+			<token name="Technology">4</token>
+			<string name="TimeOfDay">00:00:00</string>
 			<BinaryString name="AttributesSerialize"><![CDATA[AgAAACYAAABSQlhfTGlnaHRpbmdUZWNobm9sb2d5VW5pZmllZE1pZ3JhdGlvbgMBIAAAAFJC
 WF9PcmlnaW5hbFRlY2hub2xvZ3lPbkZpbGVMb2FkBAMAAAA=]]></BinaryString>
 			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -3025,19 +3025,19 @@ WF9PcmlnaW5hbFRlY2hub2xvZ3lPbkZpbGVMb2FkBAMAAAA=]]></BinaryString>
 		<Item class="Atmosphere" referent="RBX54FD4BDFF0F44023AE2DFF5FA395DE6F">
 			<Properties>
 				<Color3 name="Color">
-					<R>0.78039217</R>
-					<G>0.78039217</G>
-					<B>0.78039217</B>
+					<R>0.03</R>
+					<G>0.035</G>
+					<B>0.05</B>
 				</Color3>
 				<Color3 name="Decay">
-					<R>0.41568628</R>
-					<G>0.43921569</G>
-					<B>0.490196079</B>
+					<R>0.01</R>
+					<G>0.012</G>
+					<B>0.02</B>
 				</Color3>
-				<float name="Density">0.300000012</float>
+				<float name="Density">0.55</float>
 				<float name="Glare">0</float>
 				<float name="Haze">0</float>
-				<float name="Offset">0.25</float>
+				<float name="Offset">0</float>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 				<bool name="DefinesCapabilities">false</bool>
