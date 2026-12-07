@@ -1864,6 +1864,8 @@ CaveConfig.BorderPasses = 2 -- guaranteed passes per side
 -- Chunk streaming (for ChunkManager)
 CaveConfig.ViewRadius = 2
 CaveConfig.UnloadRadius = 4
+CaveConfig.ChunksPerTick = 2 -- max chunk generations per tick (throttle)
+CaveConfig.BootstrapRadius = 2 -- startup prefetch radius around (0,0)
 
 return CaveConfig</ProtectedString>
 				<string name="ScriptGuid">{19FD7699-7C3B-4D2E-A995-3E7C7FB6A038}</string>
@@ -2392,8 +2394,10 @@ if bp then
 	bp:Destroy()
 end
 
-ChunkManager.bootstrap(0, 0)
+-- Якорный чанк нужен сразу (на его полу спавн), остальные — очередью (D005).
+ChunkManager.ensureChunk(0, 0)
 ChunkManager.start()
+ChunkManager.prefetch(0, 0, CaveConfig.BootstrapRadius)
 StaminaService.start()
 
 local CELL = CaveConfig.CellSize
@@ -2461,6 +2465,7 @@ print("[Caves] World started: terrain chunks around (0,0), streaming active, man
 -- Реестр чанков: догрузка в радиусе ViewRadius вокруг каждого игрока,
 -- выгрузка за UnloadRadius от ВСЕХ игроков сразу (кооп 1-4, D003).
 -- Генерация детерминированная: выгруженный чанк восстанавливается бит-в-бит.
+-- Bootstrap не блокирует кадр: якорь грузится сразу, остальное — очередью.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -2473,11 +2478,14 @@ local CHUNK_STUDS = CaveConfig.ChunkSize * CaveConfig.CellSize
 local VIEW_R = CaveConfig.ViewRadius
 local UNLOAD_R = CaveConfig.UnloadRadius
 local TICK = 0.25 -- период проверки, с
-local MAX_PER_TICK = 2 -- максимум генераций за тик (троттлинг)
+local MAX_PER_TICK = CaveConfig.ChunksPerTick or 2 -- максимум генераций за тик (троттлинг)
+local SLOW_CHUNK_MS = 25 -- порог лога медленной генерации, мс
 
 local ChunkManager = {}
-local loaded = {} -- key "cx,cz" -&gt; {model, cx, cz}
+local loaded = {} -- key "cx,cz" -&gt; {cx, cz}
 local running = false
+local prefetchQueue = {}
+local prefetchStartedAt = nil
 
 local function keyOf(cx: number, cz: number): string
 	return cx .. "," .. cz
@@ -2492,7 +2500,12 @@ function ChunkManager.ensureChunk(cx: number, cz: number)
 	if loaded[k] then
 		return
 	end
+	local t0 = os.clock()
 	TerrainWriter.writeChunk(cx, cz, CaveGenerator.generateChunkGrid(cx, cz))
+	local ms = (os.clock() - t0) * 1000
+	if ms &gt;= SLOW_CHUNK_MS then
+		print(string.format("[Caves] slow chunk %d,%d: %.1f ms", cx, cz, ms))
+	end
 	loaded[k] = { cx = cx, cz = cz }
 end
 
@@ -2503,12 +2516,32 @@ function ChunkManager.unloadChunk(cx: number, cz: number)
 	end
 end
 
--- синхронная предзагрузка квадрата чанков вокруг точки (при старте сервера)
+-- Синхронная предзагрузка квадрата (для отладки и точечных сценариев).
 function ChunkManager.bootstrap(cx: number, cz: number)
 	for dz = -VIEW_R, VIEW_R do
 		for dx = -VIEW_R, VIEW_R do
 			ChunkManager.ensureChunk(cx + dx, cz + dz)
 		end
+	end
+end
+
+-- Асинхронная предзагрузка квадрата: чанки попадают в очередь и грузятся
+-- не более MAX_PER_TICK за тик, не блокируя сервер на старте.
+function ChunkManager.prefetch(cx: number, cz: number, radius: number)
+	prefetchQueue = {}
+	for dz = -radius, radius do
+		for dx = -radius, radius do
+			local tx, tz = cx + dx, cz + dz
+			if not loaded[keyOf(tx, tz)] then
+				table.insert(prefetchQueue, { cx = tx, cz = tz, d = dx * dx + dz * dz })
+			end
+		end
+	end
+	if #prefetchQueue &gt; 0 then
+		table.sort(prefetchQueue, function(a, b)
+			return a.d &lt; b.d
+		end)
+		prefetchStartedAt = os.clock()
 	end
 end
 
@@ -2528,51 +2561,68 @@ end
 
 local function tick()
 	local players = playerChunks()
-	if #players == 0 then
-		return
-	end
 
 	-- выгрузка: чанк должен быть дальше UnloadRadius от каждого игрока
-	local unloadLimit = UNLOAD_R * UNLOAD_R
-	for _, rec in pairs(loaded) do
-		local keep = false
-		for _, pc in ipairs(players) do
-			local dx, dz = rec.cx - pc.cx, rec.cz - pc.cz
-			if dx * dx + dz * dz &lt;= unloadLimit then
-				keep = true
-				break
+	if #players &gt; 0 then
+		local unloadLimit = UNLOAD_R * UNLOAD_R
+		for _, rec in pairs(loaded) do
+			local keep = false
+			for _, pc in ipairs(players) do
+				local dx, dz = rec.cx - pc.cx, rec.cz - pc.cz
+				if dx * dx + dz * dz &lt;= unloadLimit then
+					keep = true
+					break
+				end
 			end
-		end
-		if not keep then
-			ChunkManager.unloadChunk(rec.cx, rec.cz)
+			if not keep then
+				ChunkManager.unloadChunk(rec.cx, rec.cz)
+			end
 		end
 	end
 
-	-- догрузка: ближайшие к игрокам отсутствующие чанки, не более MAX_PER_TICK
-	local wanted = {}
-	for _, pc in ipairs(players) do
-		for dz = -VIEW_R, VIEW_R do
-			for dx = -VIEW_R, VIEW_R do
-				local cx, cz = pc.cx + dx, pc.cz + dz
-				local k = keyOf(cx, cz)
-				if not loaded[k] then
-					local d = dx * dx + dz * dz
-					if not wanted[k] or wanted[k].d &gt; d then
-						wanted[k] = { cx = cx, cz = cz, d = d }
+	local budget = MAX_PER_TICK
+
+	-- догрузка: ближайшие к игрокам отсутствующие чанки
+	if #players &gt; 0 then
+		local wanted = {}
+		for _, pc in ipairs(players) do
+			for dz = -VIEW_R, VIEW_R do
+				for dx = -VIEW_R, VIEW_R do
+					local cx, cz = pc.cx + dx, pc.cz + dz
+					local k = keyOf(cx, cz)
+					if not loaded[k] then
+						local d = dx * dx + dz * dz
+						if not wanted[k] or wanted[k].d &gt; d then
+							wanted[k] = { cx = cx, cz = cz, d = d }
+						end
 					end
 				end
 			end
 		end
+		local list = {}
+		for _, w in pairs(wanted) do
+			table.insert(list, w)
+		end
+		table.sort(list, function(a, b)
+			return a.d &lt; b.d
+		end)
+		for i = 1, math.min(#list, budget) do
+			ChunkManager.ensureChunk(list[i].cx, list[i].cz)
+			budget -= 1
+		end
 	end
-	local list = {}
-	for _, w in pairs(wanted) do
-		table.insert(list, w)
+
+	-- предзагрузка стартовой области (работает даже до появления игроков)
+	while budget &gt; 0 and #prefetchQueue &gt; 0 do
+		local rec = table.remove(prefetchQueue, 1)
+		if not loaded[keyOf(rec.cx, rec.cz)] then
+			ChunkManager.ensureChunk(rec.cx, rec.cz)
+			budget -= 1
+		end
 	end
-	table.sort(list, function(a, b)
-		return a.d &lt; b.d
-	end)
-	for i = 1, math.min(#list, MAX_PER_TICK) do
-		ChunkManager.ensureChunk(list[i].cx, list[i].cz)
+	if prefetchStartedAt and #prefetchQueue == 0 then
+		print(string.format("[Caves] prefetch done in %.2f s", os.clock() - prefetchStartedAt))
+		prefetchStartedAt = nil
 	end
 end
 
@@ -2590,8 +2640,7 @@ function ChunkManager.start()
 	end)
 end
 
-return ChunkManager
-</ProtectedString>
+return ChunkManager</ProtectedString>
 				<string name="ScriptGuid">{4E7D2A51-9B84-4C3F-A6DE-2F5B08A17C22}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
