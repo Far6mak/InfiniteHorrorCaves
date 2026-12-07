@@ -42,7 +42,6 @@
 			<token name="PredictiveStreamingMode">0</token>
 			<token name="RejectCharacterDeletions">0</token>
 			<token name="RenderingCacheOptimizations">0</token>
-			<token name="ReplicateInstanceDestroySetting">0</token>
 			<token name="ReplicationFrequency">0</token>
 			<token name="ReplicationThroughput">0</token>
 			<token name="Retargeting">0</token>
@@ -103,6 +102,7 @@
 			<Ref name="PrimaryPart">null</Ref>
 			<float name="ScaleFactor">1</float>
 			<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<SharedString name="SlimNormalizationData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<OptionalCoordinateFrame name="WorldPivotData">
 				<CFrame>
 					<X>0</X>
@@ -132,18 +132,18 @@
 		<Item class="Camera" referent="RBX6EC88E1C77EC4702A5877AF69C360ED9">
 			<Properties>
 				<CoordinateFrame name="CFrame">
-					<X>-19.9061089</X>
-					<Y>11.6548042</Y>
-					<Z>-20.4796562</Z>
-					<R00>-0.849180341</R00>
-					<R01>0.153801039</R01>
-					<R02>-0.505210817</R02>
-					<R10>7.4505806e-09</R10>
-					<R11>0.956652164</R11>
-					<R12>0.291233033</R12>
-					<R20>0.528102994</R20>
-					<R21>0.247309372</R21>
-					<R22>-0.812370181</R22>
+					<X>-19.2478485</X>
+					<Y>12.8349533</Y>
+					<Z>-19.7319374</Z>
+					<R00>-0.92798233</R00>
+					<R01>0.328396648</R01>
+					<R02>-0.176080763</R02>
+					<R10>-1.49011612e-08</R10>
+					<R11>0.472542465</R11>
+					<R12>0.8813079</R12>
+					<R20>0.372624189</R20>
+					<R21>0.817838132</R21>
+					<R22>-0.438511044</R22>
 				</CoordinateFrame>
 				<Ref name="CameraSubject">null</Ref>
 				<token name="CameraType">0</token>
@@ -1018,7 +1018,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			</Properties>
 			<Item class="LocalScript" referent="RBX57A10000000000000000000000000006">
 				<Properties>
-					<ProtectedString name="Source">-- SurvivalHud | HUD выживания (Фаза 1: здоровье, выносливость, батарея фонаря)
+					<ProtectedString name="Source"><![CDATA[-- SurvivalHud | HUD выживания (Фаза 1: здоровье, выносливость, батарея фонаря)
 -- Слева сверху: здоровье (красное), выносливость (тёмно-зелёная),
 -- маленькая белая полоса заряда батареи под ними.
 -- Бег: LeftShift/RightShift. Фонарь: F. Замена батареи: R.
@@ -1166,7 +1166,7 @@ end
 
 local function refreshStamina()
 	local maxStamina = player:GetAttribute("StaminaMax")
-	if typeof(maxStamina) ~= "number" or maxStamina &lt;= 0 then
+	if typeof(maxStamina) ~= "number" or maxStamina <= 0 then
 		maxStamina = 100
 	end
 	local stamina = player:GetAttribute("Stamina")
@@ -1290,7 +1290,7 @@ player:GetAttributeChangedSignal("Sprinting"):Connect(function()
 end)
 
 -- В первом лице движок скрывает близкие части: руку и фонарь оставляем видимыми.
-local VIEW_PARTS = { "Right Arm", "Flashlight", "FlashlightHead", "FlashlightLens" }
+local VIEW_PARTS = { "Right Arm", "Handle" }
 local ARM_LENGTH = 0.9
 local SHOULDER_LOCAL = Vector3.new(0.72, 0.85, -0.35)
 
@@ -1320,9 +1320,11 @@ RunService.RenderStepped:Connect(function()
 			part.LocalTransparencyModifier = 0
 		end
 	end
-end)</ProtectedString>
+end)]]></ProtectedString>
 					<bool name="Disabled">false</bool>
 					<Content name="LinkedSource"><null></null></Content>
+					<token name="RunContext">0</token>
+					<string name="ScriptGuid">{2DD80AA9-6D2A-4B7D-8A28-745F1C547107}</string>
 					<BinaryString name="AttributesSerialize"></BinaryString>
 					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 					<bool name="DefinesCapabilities">false</bool>
@@ -1365,6 +1367,7 @@ end)</ProtectedString>
 	<Item class="StarterGui" referent="RBX93EEF7305A7B48F9BC1128DA5E9FA52F">
 		<Properties>
 			<token name="ClipsDescendantsSupportsRotation">0</token>
+			<token name="InteractionMode">0</token>
 			<bool name="ResetPlayerGuiOnSpawn">true</bool>
 			<token name="RtlTextSupport">0</token>
 			<token name="ScreenOrientation">4</token>
@@ -1615,6 +1618,7 @@ end)</ProtectedString>
 					<bool name="EnableSprinting">true</bool>
 					<bool name="EnableSwimming">true</bool>
 					<bool name="EnableTurning">true</bool>
+					<bool name="HighFidelityMotionEnabled">false</bool>
 					<BinaryString name="AttributesSerialize"></BinaryString>
 					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 					<bool name="DefinesCapabilities">false</bool>
@@ -1629,7 +1633,7 @@ end)</ProtectedString>
 			<Item class="AvatarAccessoryRules" referent="RBXC9ED4E41AD6E487B865BA318EDE60EB9">
 				<Properties>
 					<token name="AccessoryMode">0</token>
-					<int64 name="BackAccessoryOverride">-1</int64>
+					<int64 name="BackAccessoryOverrideStorage">-1</int64>
 					<token name="CustomAccessoryMode">0</token>
 					<bool name="CustomBackAccessoryEnabled">false</bool>
 					<int64 name="CustomBackAccessoryId">0</int64>
@@ -1651,19 +1655,19 @@ end)</ProtectedString>
 					<bool name="EnableSound">true</bool>
 					<bool name="EnableSpawnEffects">true</bool>
 					<bool name="EnableVFX">true</bool>
-					<int64 name="FaceAccessoryOverride">-1</int64>
-					<int64 name="FrontAccessoryOverride">-1</int64>
-					<int64 name="HairAccessoryOverride">-1</int64>
-					<int64 name="HeadAccessoryOverride">-1</int64>
+					<int64 name="FaceAccessoryOverrideStorage">-1</int64>
+					<int64 name="FrontAccessoryOverrideStorage">-1</int64>
+					<int64 name="HairAccessoryOverrideStorage">-1</int64>
+					<int64 name="HeadAccessoryOverrideStorage">-1</int64>
 					<Vector3 name="LimitBounds">
 						<X>0</X>
 						<Y>0</Y>
 						<Z>0</Z>
 					</Vector3>
 					<token name="LimitMethod">1</token>
-					<int64 name="NeckAccessoryOverride">-1</int64>
-					<int64 name="ShoulderAccessoryOverride">-1</int64>
-					<int64 name="WaistAccessoryOverride">-1</int64>
+					<int64 name="NeckAccessoryOverrideStorage">-1</int64>
+					<int64 name="ShoulderAccessoryOverrideStorage">-1</int64>
+					<int64 name="WaistAccessoryOverrideStorage">-1</int64>
 					<BinaryString name="AttributesSerialize"></BinaryString>
 					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 					<bool name="DefinesCapabilities">false</bool>
@@ -1679,7 +1683,7 @@ end)</ProtectedString>
 				<Properties>
 					<token name="AnimationClipsMode">0</token>
 					<token name="AnimationPacksMode">0</token>
-					<int64 name="ClimbAnimationOverride">-1</int64>
+					<int64 name="ClimbAnimationOverrideStorage">-1</int64>
 					<bool name="CustomClimbAnimationEnabled">false</bool>
 					<int64 name="CustomClimbAnimationId">0</int64>
 					<bool name="CustomFallAnimationEnabled">false</bool>
@@ -1700,15 +1704,15 @@ end)</ProtectedString>
 					<int64 name="CustomSwimIdleAnimationId">0</int64>
 					<bool name="CustomWalkAnimationEnabled">false</bool>
 					<int64 name="CustomWalkAnimationId">0</int64>
-					<int64 name="FallAnimationOverride">-1</int64>
-					<int64 name="IdleAltAnimationOverride">-1</int64>
-					<int64 name="IdleAnimationOverride">-1</int64>
-					<int64 name="JumpAnimationOverride">-1</int64>
-					<int64 name="MoodAnimationOverride">-1</int64>
-					<int64 name="RunAnimationOverride">-1</int64>
-					<int64 name="SwimAnimationOverride">-1</int64>
-					<int64 name="SwimIdleAnimationOverride">-1</int64>
-					<int64 name="WalkAnimationOverride">-1</int64>
+					<int64 name="FallAnimationOverrideStorage">-1</int64>
+					<int64 name="IdleAltAnimationOverrideStorage">-1</int64>
+					<int64 name="IdleAnimationOverrideStorage">-1</int64>
+					<int64 name="JumpAnimationOverrideStorage">-1</int64>
+					<int64 name="MoodAnimationOverrideStorage">-1</int64>
+					<int64 name="RunAnimationOverrideStorage">-1</int64>
+					<int64 name="SwimAnimationOverrideStorage">-1</int64>
+					<int64 name="SwimIdleAnimationOverrideStorage">-1</int64>
+					<int64 name="WalkAnimationOverrideStorage">-1</int64>
 					<BinaryString name="AttributesSerialize"></BinaryString>
 					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 					<bool name="DefinesCapabilities">false</bool>
@@ -1759,14 +1763,14 @@ end)</ProtectedString>
 					<int64 name="CustomTorsoId">0</int64>
 					<NumberRange name="CustomWidthScale">0.7 1 </NumberRange>
 					<NumberRange name="CustomWorldHeight">3.6 6.5 </NumberRange>
-					<int64 name="HeadOverride">-1</int64>
+					<int64 name="HeadOverrideStorage">-1</int64>
 					<bool name="KeepPlayerHead">true</bool>
-					<int64 name="LeftArmOverride">-1</int64>
-					<int64 name="LeftLegOverride">-1</int64>
-					<int64 name="RightArmOverride">-1</int64>
-					<int64 name="RightLegOverride">-1</int64>
+					<int64 name="LeftArmOverrideStorage">-1</int64>
+					<int64 name="LeftLegOverrideStorage">-1</int64>
+					<int64 name="RightArmOverrideStorage">-1</int64>
+					<int64 name="RightLegOverrideStorage">-1</int64>
 					<token name="ScaleMode">1</token>
-					<int64 name="TorsoOverride">-1</int64>
+					<int64 name="TorsoOverrideStorage">-1</int64>
 					<BinaryString name="AttributesSerialize"></BinaryString>
 					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 					<bool name="DefinesCapabilities">false</bool>
@@ -1780,9 +1784,9 @@ end)</ProtectedString>
 			</Item>
 			<Item class="AvatarClothingRules" referent="RBXC3CABF120E7342B59085D77284D6EFBE">
 				<Properties>
-					<int64 name="ClassicPantsOverride">-1</int64>
-					<int64 name="ClassicShirtOverride">-1</int64>
-					<int64 name="ClassicTShirtOverride">-1</int64>
+					<int64 name="ClassicPantsOverrideStorage">-1</int64>
+					<int64 name="ClassicShirtOverrideStorage">-1</int64>
+					<int64 name="ClassicTShirtOverrideStorage">-1</int64>
 					<token name="ClothingMode">0</token>
 					<bool name="CustomClassicPantsAccessoryEnabled">false</bool>
 					<int64 name="CustomClassicPantsAccessoryId">0</int64>
@@ -1809,20 +1813,20 @@ end)</ProtectedString>
 					<int64 name="CustomSweaterAccessoryId">0</int64>
 					<bool name="CustomTShirtAccessoryEnabled">false</bool>
 					<int64 name="CustomTShirtAccessoryId">0</int64>
-					<int64 name="DressSkirtAccessoryOverride">-1</int64>
-					<int64 name="JacketAccessoryOverride">-1</int64>
-					<int64 name="LeftShoeAccessoryOverride">-1</int64>
+					<int64 name="DressSkirtAccessoryOverrideStorage">-1</int64>
+					<int64 name="JacketAccessoryOverrideStorage">-1</int64>
+					<int64 name="LeftShoeAccessoryOverrideStorage">-1</int64>
 					<Vector3 name="LimitBounds">
 						<X>0</X>
 						<Y>0</Y>
 						<Z>0</Z>
 					</Vector3>
-					<int64 name="PantsAccessoryOverride">-1</int64>
-					<int64 name="RightShoeAccessoryOverride">-1</int64>
-					<int64 name="ShirtAccessoryOverride">-1</int64>
-					<int64 name="ShortsAccessoryOverride">-1</int64>
-					<int64 name="SweaterAccessoryOverride">-1</int64>
-					<int64 name="TShirtAccessoryOverride">-1</int64>
+					<int64 name="PantsAccessoryOverrideStorage">-1</int64>
+					<int64 name="RightShoeAccessoryOverrideStorage">-1</int64>
+					<int64 name="ShirtAccessoryOverrideStorage">-1</int64>
+					<int64 name="ShortsAccessoryOverrideStorage">-1</int64>
+					<int64 name="SweaterAccessoryOverrideStorage">-1</int64>
+					<int64 name="TShirtAccessoryOverrideStorage">-1</int64>
 					<BinaryString name="AttributesSerialize"></BinaryString>
 					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 					<bool name="DefinesCapabilities">false</bool>
@@ -1893,21 +1897,6 @@ end)</ProtectedString>
 			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003b7</UniqueId>
 		</Properties>
 	</Item>
-	<Item class="ServiceVisibilityService" referent="RBX0944B449993F4DC081DB0219B6ED011A">
-		<Properties>
-			<BinaryString name="HiddenServices">AAAAAA==</BinaryString>
-			<BinaryString name="VisibleServices">AAAAAA==</BinaryString>
-			<BinaryString name="AttributesSerialize"></BinaryString>
-			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-			<bool name="DefinesCapabilities">false</bool>
-			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-			<string name="Name">ServiceVisibilityService</string>
-			<BinaryString name="SerializedOverrides"></BinaryString>
-			<int64 name="SourceAssetId">-1</int64>
-			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
-			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003d1</UniqueId>
-		</Properties>
-	</Item>
 	<Item class="LuaWebService" referent="RBXA5B4AC654D874A639FE6B20313514CAA">
 		<Properties>
 			<BinaryString name="AttributesSerialize"></BinaryString>
@@ -1949,7 +1938,7 @@ end)</ProtectedString>
 		<Item class="ModuleScript" referent="RBXCA11E0000000000000000000000000001">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source">-- CaveConfig | world generation constants
+				<ProtectedString name="Source"><![CDATA[-- CaveConfig | world generation constants
 -- Infinite Horror: Caves | Phase 1 (MVP) | v3: terrain geometry + floor heights
 
 local CaveConfig = {}
@@ -2000,7 +1989,7 @@ CaveConfig.UnloadRadius = 4
 CaveConfig.ChunksPerTick = 2 -- max chunk generations per tick (throttle)
 CaveConfig.BootstrapRadius = 2 -- startup prefetch radius around (0,0)
 
-return CaveConfig</ProtectedString>
+return CaveConfig]]></ProtectedString>
 				<string name="ScriptGuid">{19FD7699-7C3B-4D2E-A995-3E7C7FB6A038}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -2016,7 +2005,7 @@ return CaveConfig</ProtectedString>
 		<Item class="ModuleScript" referent="RBXBEEF0000000000000000000000000002">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source">-- CaveGenerator v2 · детерминированная генерация сетки чанка
+				<ProtectedString name="Source"><![CDATA[-- CaveGenerator v2 · детерминированная генерация сетки чанка
 -- Топология: сквозные «потоки» (W-E + N-S), проходы границ, залы CA, якорь, flood fill.
 -- Сетка: g[z][x], true = стена.
 
@@ -2053,11 +2042,11 @@ end
 local function borderPasses(cx: number, cz: number, axis: number): { number }
 	local rng = Random.new(edgeSeed(cx, cz, axis))
 	local out = {}
-	while #out &lt; CaveConfig.BorderPasses do
+	while #out < CaveConfig.BorderPasses do
 		local t = rng:NextInteger(2, S - 3)
 		local ok = true
 		for _, p in ipairs(out) do
-			if math.abs(p - t) &lt; 3 then
+			if math.abs(p - t) < 3 then
 				ok = false
 			end
 		end
@@ -2133,28 +2122,28 @@ local function carveFlow(g, rng, x0: number, z0: number, x1: number, z1: number)
 		elseif dz == 0 then
 			alongX = true
 		else
-			alongX = rng:NextNumber() &lt; math.abs(dx) / (math.abs(dx) + math.abs(dz))
+			alongX = rng:NextNumber() < math.abs(dx) / (math.abs(dx) + math.abs(dz))
 		end
 		if alongX then
 			local n = math.min(math.abs(dx), rng:NextInteger(3, 7))
-			local dir = dx &gt; 0 and 1 or -1
+			local dir = dx > 0 and 1 or -1
 			for _ = 1, n do
 				x += dir
 				carveCell(g, x, z, w)
 			end
 		else
 			local n = math.min(math.abs(dz), rng:NextInteger(3, 7))
-			local dir = dz &gt; 0 and 1 or -1
+			local dir = dz > 0 and 1 or -1
 			for _ = 1, n do
 				z += dir
 				carveCell(g, x, z, w)
 			end
 		end
-		if rng:NextNumber() &lt; 0.7 then
+		if rng:NextNumber() < 0.7 then
 			local wig = rng:NextInteger(-3, 3)
 			wig = math.clamp(wig, -math.abs(z1 - z) - 2, math.abs(z1 - z) + 2)
 			if wig ~= 0 then
-				local dir = wig &gt; 0 and 1 or -1
+				local dir = wig > 0 and 1 or -1
 				for _ = 1, math.abs(wig) do
 					z += dir
 					carveCell(g, x, z, w)
@@ -2163,11 +2152,11 @@ local function carveFlow(g, rng, x0: number, z0: number, x1: number, z1: number)
 		end
 	end
 	while x ~= x1 do
-		x += (x &lt; x1) and 1 or -1
+		x += (x < x1) and 1 or -1
 		carveCell(g, x, z, w)
 	end
 	while z ~= z1 do
-		z += (z &lt; z1) and 1 or -1
+		z += (z < z1) and 1 or -1
 		carveCell(g, x, z, w)
 	end
 end
@@ -2177,11 +2166,11 @@ local function carveSpur(g, x: number, z: number, tx: number, tz: number, maxLen
 	local w = 2
 	local len = 0
 	local started = false
-	while (x ~= tx or z ~= tz) and len &lt; maxLen do
-		if x ~= tx and (z == tz or math.abs(tx - x) &gt;= math.abs(tz - z)) then
-			x += (x &lt; tx) and 1 or -1
+	while (x ~= tx or z ~= tz) and len < maxLen do
+		if x ~= tx and (z == tz or math.abs(tx - x) >= math.abs(tz - z)) then
+			x += (x < tx) and 1 or -1
 		else
-			z += (z &lt; tz) and 1 or -1
+			z += (z < tz) and 1 or -1
 		end
 		len += 1
 		if g[z][x] then
@@ -2200,7 +2189,7 @@ local function carveChamber(g, rng, x0: number, z0: number, size: number)
 	for z = 0, w do
 		cells[z] = {}
 		for x = 0, w do
-			cells[z][x] = rng:NextNumber() &lt;= CaveConfig.ChamberWallChance
+			cells[z][x] = rng:NextNumber() <= CaveConfig.ChamberWallChance
 		end
 	end
 	local function count(x: number, z: number): number
@@ -2209,7 +2198,7 @@ local function carveChamber(g, rng, x0: number, z0: number, size: number)
 			for dx = -1, 1 do
 				if dx ~= 0 or dz ~= 0 then
 					local nx, nz = x + dx, z + dz
-					if nx &lt; 0 or nx &gt; w or nz &lt; 0 or nz &gt; w or cells[nz][nx] then
+					if nx < 0 or nx > w or nz < 0 or nz > w or cells[nz][nx] then
 						n += 1
 					end
 				end
@@ -2223,7 +2212,7 @@ local function carveChamber(g, rng, x0: number, z0: number, size: number)
 			nc[z] = {}
 			for x = 0, w do
 				local n = count(x, z)
-				nc[z][x] = (cells[z][x] and n &gt;= CaveConfig.ChamberCASurvive) or n &gt;= CaveConfig.ChamberCABirth
+				nc[z][x] = (cells[z][x] and n >= CaveConfig.ChamberCASurvive) or n >= CaveConfig.ChamberCABirth
 			end
 		end
 		cells = nc
@@ -2238,12 +2227,12 @@ local function carveChamber(g, rng, x0: number, z0: number, size: number)
 	for _, c in ipairs(queue) do
 		seen[c[2] * 32 + c[1]] = true
 	end
-	while #queue &gt; 0 do
+	while #queue > 0 do
 		local c = table.remove(queue)
 		local x, z = c[1], c[2]
 		for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
 			local nx, nz = x + d[1], z + d[2]
-			if nx &gt;= 0 and nx &lt;= w and nz &gt;= 0 and nz &lt;= w and not seen[nz * 32 + nx] and not cells[nz][nx] then
+			if nx >= 0 and nx <= w and nz >= 0 and nz <= w and not seen[nz * 32 + nx] and not cells[nz][nx] then
 				seen[nz * 32 + nx] = true
 				carveRect(g, x0 + nx - 1, z0 + nz - 1, x0 + nx + 1, z0 + nz + 1)
 				table.insert(queue, { nx, nz })
@@ -2279,7 +2268,7 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 	carveFlow(g, rng, 2, wp[2], S - 3, ep[2])
 	carveFlow(g, rng, np[1], 2, C, C)
 	carveFlow(g, rng, C, C, sp[1], S - 3)
-	if rng:NextNumber() &lt; CaveConfig.SecondaryPathChance then
+	if rng:NextNumber() < CaveConfig.SecondaryPathChance then
 		carveFlow(g, rng, np[2], 2, sp[2], S - 3)
 	else
 		carveSpur(g, np[2], 2, C, C, CaveConfig.SpurMaxLength)
@@ -2298,12 +2287,12 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 
 	local visited = { [C * S + C] = true }
 	local queue = { { x = C, z = C } }
-	while #queue &gt; 0 do
+	while #queue > 0 do
 		local cell = table.remove(queue)
 		local x, z = cell.x, cell.z
 		for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
 			local nx, nz = x + d[1], z + d[2]
-			if nx &gt;= 0 and nx &lt; S and nz &gt;= 0 and nz &lt; S and not visited[nz * S + nx] and not g[nz][nx] then
+			if nx >= 0 and nx < S and nz >= 0 and nz < S and not visited[nz * S + nx] and not g[nz][nx] then
 				visited[nz * S + nx] = true
 				table.insert(queue, { x = nx, z = nz })
 			end
@@ -2380,7 +2369,7 @@ end
 
 
 return CaveGenerator
-</ProtectedString>
+]]></ProtectedString>
 				<string name="ScriptGuid">{40CB97E9-4488-4AEF-9863-BED40B8E2C65}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -2396,7 +2385,7 @@ return CaveGenerator
 		<Item class="ModuleScript" referent="RBXDEAD0000000000000000000000000003">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source">-- TerrainWriter | chunk geometry v3: SmoothTerrain voxels with fractional occupancy
+				<ProtectedString name="Source"><![CDATA[-- TerrainWriter | chunk geometry v3: SmoothTerrain voxels with fractional occupancy
 -- 1 terrain voxel = 1 world cell (4 studs). Rock is a solid mass; open cells
 -- carve air between floorY and ceilY. Fractional occupancy at the boundaries
 -- makes the engine render smooth rounded walls, ramps and wavy ceilings.
@@ -2427,14 +2416,14 @@ end
 -- rock below floorY and above ceilY, air between them. 1 quarter = 1 stud.
 local function solidQuarters(y0: number, y1: number, floorY: number, ceilY: number): number
 	local q = 0
-	if floorY &gt;= y1 then
+	if floorY >= y1 then
 		q += y1 - y0
-	elseif floorY &gt; y0 then
+	elseif floorY > y0 then
 		q += floorY - y0
 	end
-	if ceilY &lt;= y0 then
+	if ceilY <= y0 then
 		q += y1 - y0
-	elseif ceilY &lt; y1 then
+	elseif ceilY < y1 then
 		q += y1 - ceilY
 	end
 	return q
@@ -2464,9 +2453,9 @@ function TerrainWriter.writeChunk(cx: number, cz: number, grid)
 				local y0 = Y0 + (vy - 1) * RES
 				local y1 = y0 + RES
 				local q = isWall and RES or solidQuarters(y0, y1, floorY, ceilY)
-				if q &lt; 0 then q = 0 elseif q &gt; RES then q = RES end
+				if q < 0 then q = 0 elseif q > RES then q = RES end
 				occupancy[vx][vy][vz] = q / RES
-				materials[vx][vy][vz] = (q &gt; 0) and ROCK or AIR
+				materials[vx][vy][vz] = (q > 0) and ROCK or AIR
 			end
 		end
 	end
@@ -2477,7 +2466,7 @@ function TerrainWriter.removeChunk(cx: number, cz: number)
 	workspace.Terrain:FillRegion(chunkRegion(cx, cz), RES, AIR)
 end
 
-return TerrainWriter</ProtectedString>
+return TerrainWriter]]></ProtectedString>
 				<string name="ScriptGuid">{C96EBA60-05D8-49A0-88FF-90A59025CC5F}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -2490,7 +2479,241 @@ return TerrainWriter</ProtectedString>
 				<UniqueId name="UniqueId">71d3cf85b8ec85750b20373b000003e2</UniqueId>
 			</Properties>
 		</Item>
-	</Item>
+
+		<Item class="Model" referent="RBX57A10000000000000000000000000009">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">FlashlightModel</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000505</UniqueId>
+			</Properties>
+			<Item class="Part" referent="RBX2BA663AEEBAC484B9FC2626CB26531EC">
+				<Properties>
+					<token name="shape">1</token>
+					<token name="formFactorRaw">3</token>
+					<bool name="Anchored">false</bool>
+					<bool name="AudioCanCollide">true</bool>
+					<float name="BackParamA">-0.5</float>
+					<float name="BackParamB">0.5</float>
+					<token name="BackSurface">0</token>
+					<token name="BackSurfaceInput">0</token>
+					<float name="BottomParamA">-0.5</float>
+					<float name="BottomParamB">0.5</float>
+					<token name="BottomSurface">4</token>
+					<token name="BottomSurfaceInput">0</token>
+					<CoordinateFrame name="CFrame">
+						<X>37.1957207</X>
+						<Y>25.3531933</Y>
+						<Z>807.742371</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<bool name="CanCollide">false</bool>
+					<bool name="CanQuery">true</bool>
+					<bool name="CanTouch">true</bool>
+					<bool name="CastShadow">true</bool>
+					<string name="CollisionGroup">Default</string>
+					<int name="CollisionGroupId">0</int>
+					<Color3uint8 name="Color3uint8">4285087784</Color3uint8>
+					<PhysicalProperties name="CustomPhysicalProperties">
+						<CustomPhysics>false</CustomPhysics>
+					</PhysicalProperties>
+					<bool name="EnableFluidForces">true</bool>
+					<float name="FrontParamA">-0.5</float>
+					<float name="FrontParamB">0.5</float>
+					<token name="FrontSurface">0</token>
+					<token name="FrontSurfaceInput">0</token>
+					<float name="LeftParamA">-0.5</float>
+					<float name="LeftParamB">0.5</float>
+					<token name="LeftSurface">0</token>
+					<token name="LeftSurfaceInput">0</token>
+					<bool name="Locked">false</bool>
+					<bool name="Massless">true</bool>
+					<token name="Material">512</token>
+					<string name="MaterialVariantSerialized"></string>
+					<CoordinateFrame name="PivotOffset">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<float name="Reflectance">0</float>
+					<float name="RightParamA">-0.5</float>
+					<float name="RightParamB">0.5</float>
+					<token name="RightSurface">0</token>
+					<token name="RightSurfaceInput">0</token>
+					<int name="RootPriority">0</int>
+					<Vector3 name="RotVelocity">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+					</Vector3>
+					<float name="TopParamA">-0.5</float>
+					<float name="TopParamB">0.5</float>
+					<token name="TopSurface">3</token>
+					<token name="TopSurfaceInput">0</token>
+					<float name="Transparency">0</float>
+					<Vector3 name="Velocity">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+					</Vector3>
+					<Vector3 name="size">
+						<X>0.400000036</X>
+						<Y>0.600000262</Y>
+						<Z>2.40000033</Z>
+					</Vector3>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">Handle</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">6f20b32c6870231e0b280cb300000a5e</UniqueId>
+				</Properties>
+				<Item class="Sound" referent="RBX81499997D29E46C2A6265176EC7B2231">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://198914875</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">2</float>
+						<BinaryString name="AttributesSerialize"></BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">Sound</string>
+						<BinaryString name="SerializedOverrides"></BinaryString>
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">6f20b32c6870231e0b280cb300000a5f</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="Sound" referent="RBX73964C20DC76483B8BD93724A3DDEB25">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://4458750140</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">0.5</float>
+						<BinaryString name="AttributesSerialize"></BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">equip</string>
+						<BinaryString name="SerializedOverrides"></BinaryString>
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">6f20b32c6870231e0b280cb300000a60</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="SpecialMesh" referent="RBX32FE1600604E49C9BC85AEF8820320D0">
+					<Properties>
+						<token name="MeshType">5</token>
+						<Content name="MeshContent">
+							<uri>http://www.roblox.com/asset/?id=186494905 </uri>
+						</Content>
+						<Content name="TextureContent">
+							<uri>http://www.roblox.com/asset/?id=186494927</uri>
+						</Content>
+						<Vector3 name="Offset">
+							<X>0</X>
+							<Y>0</Y>
+							<Z>0</Z>
+						</Vector3>
+						<Vector3 name="Scale">
+							<X>1</X>
+							<Y>1</Y>
+							<Z>1</Z>
+						</Vector3>
+						<Vector3 name="VertexColor">
+							<X>1</X>
+							<Y>1</Y>
+							<Z>1</Z>
+						</Vector3>
+						<BinaryString name="AttributesSerialize"></BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">Mesh</string>
+						<BinaryString name="SerializedOverrides"></BinaryString>
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">6f20b32c6870231e0b280cb300000a61</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="SpotLight" referent="RBXFF53715502614C2CA216D1E002983594">
+					<Properties>
+						<float name="Angle">90</float>
+						<token name="Face">5</token>
+						<float name="Range">40</float>
+						<float name="Brightness">3</float>
+						<Color3 name="Color">
+							<R>1</R>
+							<G>1</G>
+							<B>1</B>
+						</Color3>
+						<bool name="Enabled">false</bool>
+						<bool name="Shadows">true</bool>
+						<BinaryString name="AttributesSerialize"></BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">FlashlightLight</string>
+						<BinaryString name="SerializedOverrides"></BinaryString>
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">6f20b32c6870231e0b280cb300000a62</UniqueId>
+					</Properties>
+				</Item>
+			</Item>
+		</Item>	</Item>
 	<Item class="ServerScriptService" referent="RBX48DFEBB0DE9344F282F55FD338EC341D">
 		<Properties>
 			<bool name="LoadStringEnabled">false</bool>
@@ -2506,7 +2729,7 @@ return TerrainWriter</ProtectedString>
 		</Properties>
 		<Item class="Script" referent="RBXA1100000000000000000000000000000F">
 			<Properties>
-				<ProtectedString name="Source">-- Main | server entry point (Phase 1: generator + streaming + simple character)
+				<ProtectedString name="Source"><![CDATA[-- Main | server entry point (Phase 1: generator + streaming + simple character)
 -- Bootstrap chunk grid around (0,0), start streaming, spawn a low custom rig.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2590,7 +2813,7 @@ Players.PlayerRemoving:Connect(function(plr: Player)
 	end
 end)
 
-print("[Caves] World started: terrain chunks around (0,0), streaming active, simple character")</ProtectedString>
+print("[Caves] World started: terrain chunks around (0,0), streaming active, simple character")]]></ProtectedString>
 				<bool name="Disabled">false</bool>
 				<Content name="LinkedSource"><null></null></Content>
 				<token name="RunContext">0</token>
@@ -2608,7 +2831,8 @@ print("[Caves] World started: terrain chunks around (0,0), streaming active, sim
 		</Item>
 		<Item class="ModuleScript" referent="RBXC0FE0000000000000000000000000004">
 			<Properties>
-				<ProtectedString name="Source">-- ChunkManager · стриминг чанков вокруг игроков (Фаза 1, задача 2)
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- ChunkManager · стриминг чанков вокруг игроков (Фаза 1, задача 2)
 -- Реестр чанков: догрузка в радиусе ViewRadius вокруг каждого игрока,
 -- выгрузка за UnloadRadius от ВСЕХ игроков сразу (кооп 1-4, D003).
 -- Генерация детерминированная: выгруженный чанк восстанавливается бит-в-бит.
@@ -2629,7 +2853,7 @@ local MAX_PER_TICK = CaveConfig.ChunksPerTick or 2 -- максимум гене�
 local SLOW_CHUNK_MS = 25 -- порог лога медленной генерации, мс
 
 local ChunkManager = {}
-local loaded = {} -- key "cx,cz" -&gt; {cx, cz}
+local loaded = {} -- key "cx,cz" -> {cx, cz}
 local running = false
 local prefetchQueue = {}
 local prefetchStartedAt = nil
@@ -2650,7 +2874,7 @@ function ChunkManager.ensureChunk(cx: number, cz: number)
 	local t0 = os.clock()
 	TerrainWriter.writeChunk(cx, cz, CaveGenerator.generateChunkGrid(cx, cz))
 	local ms = (os.clock() - t0) * 1000
-	if ms &gt;= SLOW_CHUNK_MS then
+	if ms >= SLOW_CHUNK_MS then
 		print(string.format("[Caves] slow chunk %d,%d: %.1f ms", cx, cz, ms))
 	end
 	loaded[k] = { cx = cx, cz = cz }
@@ -2684,9 +2908,9 @@ function ChunkManager.prefetch(cx: number, cz: number, radius: number)
 			end
 		end
 	end
-	if #prefetchQueue &gt; 0 then
+	if #prefetchQueue > 0 then
 		table.sort(prefetchQueue, function(a, b)
-			return a.d &lt; b.d
+			return a.d < b.d
 		end)
 		prefetchStartedAt = os.clock()
 	end
@@ -2710,13 +2934,13 @@ local function tick()
 	local players = playerChunks()
 
 	-- выгрузка: чанк должен быть дальше UnloadRadius от каждого игрока
-	if #players &gt; 0 then
+	if #players > 0 then
 		local unloadLimit = UNLOAD_R * UNLOAD_R
 		for _, rec in pairs(loaded) do
 			local keep = false
 			for _, pc in ipairs(players) do
 				local dx, dz = rec.cx - pc.cx, rec.cz - pc.cz
-				if dx * dx + dz * dz &lt;= unloadLimit then
+				if dx * dx + dz * dz <= unloadLimit then
 					keep = true
 					break
 				end
@@ -2730,7 +2954,7 @@ local function tick()
 	local budget = MAX_PER_TICK
 
 	-- догрузка: ближайшие к игрокам отсутствующие чанки
-	if #players &gt; 0 then
+	if #players > 0 then
 		local wanted = {}
 		for _, pc in ipairs(players) do
 			for dz = -VIEW_R, VIEW_R do
@@ -2739,7 +2963,7 @@ local function tick()
 					local k = keyOf(cx, cz)
 					if not loaded[k] then
 						local d = dx * dx + dz * dz
-						if not wanted[k] or wanted[k].d &gt; d then
+						if not wanted[k] or wanted[k].d > d then
 							wanted[k] = { cx = cx, cz = cz, d = d }
 						end
 					end
@@ -2751,7 +2975,7 @@ local function tick()
 			table.insert(list, w)
 		end
 		table.sort(list, function(a, b)
-			return a.d &lt; b.d
+			return a.d < b.d
 		end)
 		for i = 1, math.min(#list, budget) do
 			ChunkManager.ensureChunk(list[i].cx, list[i].cz)
@@ -2760,7 +2984,7 @@ local function tick()
 	end
 
 	-- предзагрузка стартовой области (работает даже до появления игроков)
-	while budget &gt; 0 and #prefetchQueue &gt; 0 do
+	while budget > 0 and #prefetchQueue > 0 do
 		local rec = table.remove(prefetchQueue, 1)
 		if not loaded[keyOf(rec.cx, rec.cz)] then
 			ChunkManager.ensureChunk(rec.cx, rec.cz)
@@ -2787,7 +3011,7 @@ function ChunkManager.start()
 	end)
 end
 
-return ChunkManager</ProtectedString>
+return ChunkManager]]></ProtectedString>
 				<string name="ScriptGuid">{4E7D2A51-9B84-4C3F-A6DE-2F5B08A17C22}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -2802,7 +3026,8 @@ return ChunkManager</ProtectedString>
 		</Item>
 		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000005">
 			<Properties>
-				<ProtectedString name="Source">-- StaminaService | выносливость и бег (Фаза 1: базовые механики)
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- StaminaService | выносливость и бег (Фаза 1: базовые механики)
 -- Сервер — источник истины: запас выносливости, расход, регенерация, скорость.
 -- Клиент только просит включить/выключить бег через Remotes/SetSprinting.
 
@@ -2832,7 +3057,7 @@ local function getHumanoid(plr: Player)
 	end
 	local humanoid = char:FindFirstChildOfClass("Humanoid")
 	local root = char:FindFirstChild("HumanoidRootPart")
-	if not humanoid or humanoid.Health &lt;= 0 then
+	if not humanoid or humanoid.Health <= 0 then
 		return nil, nil
 	end
 	return humanoid, root
@@ -2868,7 +3093,7 @@ local function onRequest(plr: Player, want: boolean)
 		return
 	end
 	if want then
-		if rec.stamina &gt; 0 and getHumanoid(plr) then
+		if rec.stamina > 0 and getHumanoid(plr) then
 			setSprinting(plr, rec, true)
 		end
 	else
@@ -2882,7 +3107,7 @@ local function tick(dt: number)
 		local humanoid, root = getHumanoid(plr)
 		if not humanoid then
 			-- персонажа нет или он мёртв: сбрасываем запас к следующей жизни
-			if rec.sprinting or rec.stamina &lt; MAX_STAMINA then
+			if rec.sprinting or rec.stamina < MAX_STAMINA then
 				rec.sprinting = false
 				rec.stamina = MAX_STAMINA
 				rec.lastDrain = now
@@ -2892,19 +3117,19 @@ local function tick(dt: number)
 			local moving = false
 			if root then
 				local velocity = root.AssemblyLinearVelocity
-				moving = Vector2.new(velocity.X, velocity.Z).Magnitude &gt; MOVE_EPS
+				moving = Vector2.new(velocity.X, velocity.Z).Magnitude > MOVE_EPS
 			end
-			if rec.sprinting and moving and rec.stamina &gt; 0 then
+			if rec.sprinting and moving and rec.stamina > 0 then
 				rec.stamina -= DRAIN_PER_SEC * dt
 				rec.lastDrain = now
-				if rec.stamina &lt;= 0 then
+				if rec.stamina <= 0 then
 					rec.stamina = 0
 					setSprinting(plr, rec, false)
 				end
-			elseif now - rec.lastDrain &gt;= REGEN_DELAY then
+			elseif now - rec.lastDrain >= REGEN_DELAY then
 				rec.stamina = math.min(MAX_STAMINA, rec.stamina + REGEN_PER_SEC * dt)
 			end
-			if now &gt;= rec.publishAt then
+			if now >= rec.publishAt then
 				rec.publishAt = now + PUBLISH_EVERY
 				publish(plr, rec)
 			end
@@ -3002,7 +3227,7 @@ function StaminaService.start()
 	end)
 end
 
-return StaminaService</ProtectedString>
+return StaminaService]]></ProtectedString>
 				<string name="ScriptGuid">{6C1A7B2E-3F4D-4A5B-8C9D-0E1F2A3B4C5D}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -3017,10 +3242,13 @@ return StaminaService</ProtectedString>
 		</Item>
 		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000007">
 			<Properties>
-				<ProtectedString name="Source">-- SimpleCharacter | упрощённый низкий риг + первое лицо + фонарь в руке (Фаза 1)
--- Модель: HumanoidRootPart (невидимый) + Torso (коллизии) + Head-шар (камера)
--- + короткая правая рука с фонарём (корпус, голова, линза, SpotLight).
--- Суставы: RootJoint (HRP -&gt; Torso), Neck (Torso -&gt; Head), Right Shoulder (Torso -&gt; Arm), R6.
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- SimpleCharacter | низкий риг + первое лицо + фонарь из готовой модели (Фаза 1)
+-- Модель: HumanoidRootPart (невидимый) + Torso + Head-шар + короткая правая рука.
+-- Фонарь — Handle из ReplicatedStorage/FlashlightModel (mesh + звуки + SpotLight),
+-- клонируется в руку и приваривается; рука целится по камере (D009).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SimpleCharacter = {}
 
@@ -3038,23 +3266,14 @@ local TORSO_OFFSET = CFrame.new(0, -0.3, 0) -- центр Torso относите
 local HEAD_OFFSET = CFrame.new(0, 1.8, 0) -- центр Head относительно Torso
 local SHOULDER_OFFSET = CFrame.new(0.72, 0.85, -0.35) * CFrame.Angles(math.rad(6), 0, 0)
 
+-- Фонарь из готовой модели: масштаб под низкий риг (1 = как в модели),
+-- насколько глубоко рукоятка заходит в руку.
+local FLASHLIGHT_SCALE = 0.75
+local GRIP_OVERLAP = 0.15
+
 -- Высота центра HumanoidRootPart над полом: HipHeight + половина высоты корня.
 function SimpleCharacter.spawnOffset(): number
 	return HIP_HEIGHT + ROOT_SIZE.Y / 2
-end
-
-local function makePart(name: string, size: Vector3, color: Color3, material: Enum.Material, parent: Instance): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.Color = color
-	part.Material = material
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.Massless = true
-	part.Parent = parent
-	return part
 end
 
 function SimpleCharacter.create(plr: Player): Model
@@ -3140,38 +3359,38 @@ function SimpleCharacter.create(plr: Player): Model
 	head.CFrame = torso.CFrame * HEAD_OFFSET
 	arm.CFrame = torso.CFrame * SHOULDER_OFFSET
 
-	-- фонарь: корпус, голова, линза; всё приварено к руке и не участвует в физике
-	local handle = makePart("Flashlight", Vector3.new(0.22, 0.22, 0.6), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, char)
-	handle.CFrame = arm.CFrame * CFrame.new(0, 0, -0.62)
-
-	local headShell = makePart("FlashlightHead", Vector3.new(0.34, 0.34, 0.26), Color3.fromRGB(45, 45, 50), Enum.Material.Metal, char)
-	headShell.CFrame = arm.CFrame * CFrame.new(0, 0, -0.98)
-
-	local lens = makePart("FlashlightLens", Vector3.new(0.3, 0.3, 0.06), Color3.fromRGB(255, 240, 200), Enum.Material.Neon, char)
-	lens.CFrame = arm.CFrame * CFrame.new(0, 0, -1.13)
-
-	for _, part in ipairs({ handle, headShell, lens }) do
+	-- фонарь из готовой модели (Handle с mesh, звуками и SpotLight)
+	local template = ReplicatedStorage:FindFirstChild("FlashlightModel")
+	local handleTemplate = template and template:FindFirstChild("Handle")
+	if handleTemplate and handleTemplate:IsA("BasePart") then
+		local handle = handleTemplate:Clone()
+		handle.Anchored = false
+		handle.CanCollide = false
+		handle.CanQuery = false
+		handle.CanTouch = false
+		handle.Massless = true
+		if FLASHLIGHT_SCALE ~= 1 then
+			handle.Size = handle.Size * FLASHLIGHT_SCALE
+			local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+			if mesh then
+				mesh.Scale = mesh.Scale * FLASHLIGHT_SCALE
+			end
+		end
+		local centerOffset = -(ARM_SIZE.Z / 2 + handle.Size.Z / 2 - GRIP_OVERLAP)
+		handle.CFrame = arm.CFrame * CFrame.new(0, 0, centerOffset)
+		handle.Parent = char
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0 = arm
-		weld.Part1 = part
-		weld.Parent = part
+		weld.Part1 = handle
+		weld.Parent = handle
+	else
+		warn("[SimpleCharacter] FlashlightModel/Handle not found")
 	end
-
-	local light = Instance.new("SpotLight")
-	light.Name = "FlashlightLight"
-	light.Face = Enum.NormalId.Front
-	light.Range = 45
-	light.Angle = 65
-	light.Brightness = 3
-	light.Shadows = true
-	light.Color = Color3.fromRGB(255, 240, 205)
-	light.Enabled = false
-	light.Parent = lens
 
 	return char
 end
 
-return SimpleCharacter</ProtectedString>
+return SimpleCharacter]]></ProtectedString>
 				<string name="ScriptGuid">{B7E4A2C1-5D3F-4E6A-9B8C-1D2E3F4A5B6C}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -3186,9 +3405,9 @@ return SimpleCharacter</ProtectedString>
 		</Item>
 		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000008">
 			<Properties>
-				<ProtectedString name="Source">-- FlashlightService | фонарь: батарея на 6 минут, замена, вкл/выкл (Фаза 1)
--- Сервер — источник истины: заряд, запас батарей, состояние света.
--- Клиент шлёт только намерения через Remotes/ToggleFlashlight и ReplaceBattery.
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- FlashlightService | фонарь: батарея на 6 минут, замена, вкл/выкл (Фаза 1)
+-- Свет — SpotLight из готовой модели (Handle/FlashlightLight), сервер авторитетен.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -3211,7 +3430,7 @@ local function getCharacter(plr: Player)
 		return nil
 	end
 	local humanoid = char:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health &lt;= 0 then
+	if not humanoid or humanoid.Health <= 0 then
 		return nil
 	end
 	return char
@@ -3226,6 +3445,22 @@ local function getLight(char: Model?)
 		return light
 	end
 	return nil
+end
+
+local function getHandle(char: Model?)
+	local light = getLight(char)
+	if light then
+		return light.Parent
+	end
+	return char and char:FindFirstChild("Handle") or nil
+end
+
+local function playSound(char: Model?, name: string)
+	local handle = getHandle(char)
+	local sound = handle and handle:FindFirstChild(name)
+	if sound and sound:IsA("Sound") then
+		sound:Play()
+	end
 end
 
 local function publish(plr: Player, rec)
@@ -3243,14 +3478,19 @@ end
 local function applyLight(plr: Player, rec)
 	local light = getLight(getCharacter(plr))
 	if light then
-		light.Enabled = rec.on and rec.seconds &gt; 0
+		light.Enabled = rec.on and rec.seconds > 0
 	end
 end
 
 local function setOn(plr: Player, rec, value: boolean)
-	rec.on = value and rec.seconds &gt; 0
+	local newValue = value and rec.seconds > 0
+	local changed = rec.on ~= newValue
+	rec.on = newValue
 	applyLight(plr, rec)
 	publish(plr, rec)
+	if changed then
+		playSound(getCharacter(plr), "Sound")
+	end
 end
 
 local function toggle(plr: Player)
@@ -3263,28 +3503,28 @@ end
 
 local function replaceBattery(plr: Player)
 	local rec = state[plr]
-	if not rec or rec.spare &lt;= 0 then
+	if not rec or rec.spare <= 0 then
 		return
 	end
 	rec.spare -= 1
 	rec.seconds = BATTERY_SECONDS
 	setOn(plr, rec, true)
-	publish(plr, rec)
+	playSound(getCharacter(plr), "Sound")
 end
 
 local function tick()
 	for plr, rec in pairs(state) do
 		if getCharacter(plr) then
-			if rec.on and rec.seconds &gt; 0 then
+			if rec.on and rec.seconds > 0 then
 				rec.seconds -= TICK
-				if rec.seconds &lt;= 0 then
+				if rec.seconds <= 0 then
 					rec.seconds = 0
 					rec.on = false
 					applyLight(plr, rec)
 				end
 			end
 			rec.publishTimer += TICK
-			if rec.publishTimer &gt;= PUBLISH_EVERY then
+			if rec.publishTimer >= PUBLISH_EVERY then
 				rec.publishTimer = 0
 				publish(plr, rec)
 			end
@@ -3329,6 +3569,7 @@ function FlashlightService.start()
 			return
 		end
 		applyLight(plr, rec)
+		playSound(char, "equip")
 		local humanoid = char:FindFirstChildOfClass("Humanoid")
 		if humanoid then
 			humanoid.Died:Connect(function()
@@ -3386,7 +3627,7 @@ function FlashlightService.start()
 	end)
 end
 
-return FlashlightService</ProtectedString>
+return FlashlightService]]></ProtectedString>
 				<string name="ScriptGuid">{C8F1D2E3-4A5B-4C6D-8E7F-9A0B1C2D3E4F}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -3411,6 +3652,21 @@ return FlashlightService</ProtectedString>
 			<int64 name="SourceAssetId">-1</int64>
 			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003c2</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="ServiceVisibilityService" referent="RBX0944B449993F4DC081DB0219B6ED011A">
+		<Properties>
+			<BinaryString name="HiddenServices">AAAAAA==</BinaryString>
+			<BinaryString name="VisibleServices">AAAAAA==</BinaryString>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ServiceVisibilityService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003d1</UniqueId>
 		</Properties>
 	</Item>
 	<Item class="VideoService" referent="RBXEBC5638A1E364C929E7D26BA2285F6AC">
@@ -3458,11 +3714,11 @@ return FlashlightService</ProtectedString>
 	<Item class="Lighting" referent="RBX2D1268C9371949928FE4566C126B6A88">
 		<Properties>
 			<Color3 name="Ambient">
-				<R>0.04</R>
-				<G>0.04</G>
-				<B>0.05</B>
+				<R>0.0399999991</R>
+				<G>0.0399999991</G>
+				<B>0.0500000007</B>
 			</Color3>
-			<float name="Brightness">0.7</float>
+			<float name="Brightness">0.699999988</float>
 			<Color3 name="ColorShift_Bottom">
 				<R>0</R>
 				<G>0</G>
@@ -3473,14 +3729,14 @@ return FlashlightService</ProtectedString>
 				<G>0</G>
 				<B>0</B>
 			</Color3>
-			<float name="EnvironmentDiffuseScale">0.3</float>
-			<float name="EnvironmentSpecularScale">0.15</float>
+			<float name="EnvironmentDiffuseScale">0.300000012</float>
+			<float name="EnvironmentSpecularScale">0.150000006</float>
 			<float name="ExposureCompensation">0</float>
 			<token name="ExtendLightRangeTo120">0</token>
 			<Color3 name="FogColor">
-				<R>0.01</R>
-				<G>0.01</G>
-				<B>0.015</B>
+				<R>0.00999999978</R>
+				<G>0.00999999978</G>
+				<B>0.0149999997</B>
 			</Color3>
 			<float name="FogEnd">150</float>
 			<float name="FogStart">0</float>
@@ -3499,7 +3755,7 @@ return FlashlightService</ProtectedString>
 			<token name="Technology">4</token>
 			<string name="TimeOfDay">00:00:00</string>
 			<BinaryString name="AttributesSerialize"><![CDATA[AgAAACYAAABSQlhfTGlnaHRpbmdUZWNobm9sb2d5VW5pZmllZE1pZ3JhdGlvbgMBIAAAAFJC
-WF9PcmlnaW5hbFRlY2hub2xvZ3lPbkZpbGVMb2FkBAMAAAA=]]></BinaryString>
+WF9PcmlnaW5hbFRlY2hub2xvZ3lPbkZpbGVMb2FkBAQAAAA=]]></BinaryString>
 			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 			<bool name="DefinesCapabilities">false</bool>
 			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
@@ -3574,19 +3830,20 @@ WF9PcmlnaW5hbFRlY2hub2xvZ3lPbkZpbGVMb2FkBAMAAAA=]]></BinaryString>
 		<Item class="Atmosphere" referent="RBX54FD4BDFF0F44023AE2DFF5FA395DE6F">
 			<Properties>
 				<Color3 name="Color">
-					<R>0.03</R>
-					<G>0.035</G>
-					<B>0.05</B>
+					<R>0.0299999993</R>
+					<G>0.0350000001</G>
+					<B>0.0500000007</B>
 				</Color3>
 				<Color3 name="Decay">
-					<R>0.01</R>
-					<G>0.012</G>
-					<B>0.02</B>
+					<R>0.00999999978</R>
+					<G>0.0120000001</G>
+					<B>0.0199999996</B>
 				</Color3>
-				<float name="Density">0.55</float>
+				<float name="Density">0.550000012</float>
 				<float name="Glare">0</float>
 				<float name="Haze">0</float>
 				<float name="Offset">0</float>
+				<float name="StartDistance">0</float>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 				<bool name="DefinesCapabilities">false</bool>
