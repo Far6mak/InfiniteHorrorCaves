@@ -39,3 +39,9 @@
 - Контекст: Lighting был почти дефолтным (14:30, Brightness 3, Ambient 0.27), пещеры выглядели как дневной карьер.
 - Решение: `Technology = Future`; Ambient 0.04/0.04/0.05, OutdoorAmbient 0, Brightness 0.7, TimeOfDay 00:00, FogEnd 150, EnvironmentDiffuseScale 0.3 / Specular 0.15; Atmosphere: Density 0.55, Offset 0, тёмные Color/Decay. Фонарь с зарядом — отдельная задача (отложена владельцем).
 - Последствия: пещеры тёмные, но силуэты видны; Future дороже — следить за FPS на 1–4 игроках; после добавления фонаря ambient/FogEnd подстроить (вероятно, ещё темнее).
+
+## D007 · 07.12.2026 · принято (владельцем)
+**Тема: упрощённый низкий персонаж и первое лицо**
+- Контекст: дефолтный аватар крупный (≈5.4 studs) и не вписывается в хоррор и низкие проходы; владелец просил упрощённую модель меньше обычной и вид от первого лица.
+- Решение: `SimpleCharacter` (ServerScriptService): HRP + Torso 1.8×2.4×1.2 + Head-шар 1.2, RigType R6, Motor6D RootJoint/Neck, HipHeight 1 (высота ≈3.6 studs); ручной спавн и назначение `Player.Character`, network ownership игроку, респавн через `Players.RespawnTime`; камера `LockFirstPerson` (`StarterPlayer.CameraMode` + `Player.CameraMode`).
+- Последствия: HUD/`StaminaService` слушают изменение `Player.Character` (CharacterAdded не гарантирован при ручной модели); возможна подстройка HipHeight/позиции Head по плейтесту; анимаций нет (пустой Animator); стандартные скрипты персонажа не используются.
