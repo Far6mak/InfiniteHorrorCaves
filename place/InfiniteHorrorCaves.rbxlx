@@ -1987,7 +1987,7 @@ end)]]></ProtectedString>
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
 				<ProtectedString name="Source"><![CDATA[-- CaveConfig | world generation constants
--- Infinite Horror: Caves | Phase 1 (MVP) | v3: terrain geometry + floor heights
+-- Infinite Horror: Caves | Phase 1 (MVP) | v4: два уровня глубины + шахты
 
 local CaveConfig = {}
 
@@ -1996,48 +1996,85 @@ CaveConfig.WorldSeed = 777001 -- world seed: determinism f(seed, chunkX, chunkZ)
 CaveConfig.ChunkSize = 32 -- cells per chunk (X and Z)
 CaveConfig.CellSize = 4 -- studs per cell (= terrain voxel resolution)
 
--- Ceiling: smooth height from world value noise
-CaveConfig.CeilMin = 12 -- min ceiling height (studs)
-CaveConfig.CeilMax = 24 -- max ceiling height (studs)
-CaveConfig.CeilStep = 4 -- quantization step (terrace look)
-CaveConfig.NoiseWavelength = 8 -- noise period in cells (bigger = smoother)
+-- Уровень 1 — верхние пещеры. Значения прежние (v3), соль сида 0:
+-- рельеф верхнего уровня остаётся бит-в-бит тем же, что и до второго уровня.
+CaveConfig.Level1 = {
+	Name = "Upper",
+	FloorBase = 0, -- absolute floor base (studs)
+	FloorMax = 5, -- floor height variation (studs)
+	FloorWavelength = 16, -- floor noise period (cells)
+	CeilMin = 12, -- ceiling height above floor base (studs)
+	CeilMax = 24,
+	CeilStep = 4, -- ceiling quantization step (terrace look)
+	NoiseWavelength = 8, -- ceiling noise period (cells)
+	Material = Enum.Material.Basalt,
+	SeedSalt = 0, -- seed salt (0 = исходный мир уровня 1)
+	PathWidth = 2, -- corridor width (cells)
+	SecondaryPathChance = 0.5,
+	SpurMaxLength = 8,
+	BorderPasses = 2, -- guaranteed passes per chunk side
+	ChamberCount = 2,
+	ChamberSizeMin = 8,
+	ChamberSizeMax = 13,
+	ChamberWallChance = 0.45,
+	ChamberSmoothIterations = 3,
+	ChamberCASurvive = 4,
+	ChamberCABirth = 5,
+	CrawlSpurCount = 0, -- проходы «ползком» — только на глубинах
+	CrawlSpurMaxLength = 0,
+	CrawlClearance = 0, -- просвет под потолком для проходов «ползком» (studs)
+}
 
--- Floor: smooth height variation, gentler than ceiling (terrain ramps)
-CaveConfig.FloorMax = 5 -- max floor rise above base (studs)
-CaveConfig.FloorWavelength = 16 -- noise period in cells
+-- Уровень 2 — глубины: на 56 studs ниже, уже и ниже первого, другой камень.
+CaveConfig.Level2 = {
+	Name = "Deep",
+	FloorBase = -56,
+	FloorMax = 4,
+	FloorWavelength = 12,
+	CeilMin = 10,
+	CeilMax = 15,
+	CeilStep = 2,
+	NoiseWavelength = 6,
+	Material = Enum.Material.Slate,
+	SeedSalt = 880301, -- другой сид → другой рисунок пещер
+	PathWidth = 1, -- коридоры в одну клетку (4 studs) — тесно
+	SecondaryPathChance = 0.35,
+	SpurMaxLength = 6,
+	BorderPasses = 2,
+	ChamberCount = 2,
+	ChamberSizeMin = 6,
+	ChamberSizeMax = 10,
+	ChamberWallChance = 0.42,
+	ChamberSmoothIterations = 3,
+	ChamberCASurvive = 4,
+	ChamberCABirth = 5,
+	CrawlSpurCount = 2, -- узкие отнорки «ползком» в каждом чанке
+	CrawlSpurMaxLength = 7,
+	CrawlClearance = 3, -- 3 studs: стоя (3.6) не пройти; механика ползка — позже
+}
 
--- Terrain voxelization (geometry v3, SmoothTerrain)
-CaveConfig.TerrainYMin = -8 -- bottom of the rock mass (studs)
-CaveConfig.TerrainYTop = CaveConfig.CeilMax + 4 -- sealed rock above tallest ceiling
-CaveConfig.RockMaterial = Enum.Material.Basalt
+CaveConfig.Levels = { CaveConfig.Level1, CaveConfig.Level2 }
 
--- Corridor topology (through-flows, not maze)
-CaveConfig.WindStepMin = 18
-CaveConfig.WindStepMax = 30
-CaveConfig.PathWidth = 2
-CaveConfig.SecondaryPathChance = 0.5
-CaveConfig.SpurMaxLength = 8
-
--- Chambers (organic CA expansions on the paths)
-CaveConfig.ChamberCount = 2
-CaveConfig.ChamberSizeMin = 8
-CaveConfig.ChamberSizeMax = 13
-CaveConfig.ChamberWallChance = 0.45
-CaveConfig.ChamberSmoothIterations = 3
-CaveConfig.ChamberCASurvive = 4
-CaveConfig.ChamberCABirth = 5
-CaveConfig.ChamberLinkMax = 2
-
--- Connectors between chunks
-CaveConfig.BorderPasses = 2 -- guaranteed passes per side
+-- Шахты между уровнями: вертикальный колодец + лестница, спуск в одну сторону.
+CaveConfig.Shaft = {
+	Enabled = true,
+	Chance = 0.125, -- доля чанков с шахтой (стартовый чанк исключён)
+	Radius = 4, -- радиус колодца (studs); при клетке 4 studs дыра ~9-10 studs
+	AlcoveRadius = 3, -- альков вокруг дыры в клетках (3 → 7×7 клеток = 28×28 studs)
+	AlcoveDistance = 6, -- смещение алькова от якоря чанка (клетки)
+	LadderWidth = 2, -- ширина лестницы (TrussPart)
+	LadderTopRise = 4, -- насколько лестница торчит над полом верхнего уровня
+	LadderBottomGap = 12, -- насколько лестница обрывается над полом нижнего уровня
+}
 
 -- Chunk streaming (for ChunkManager)
 CaveConfig.ViewRadius = 2
 CaveConfig.UnloadRadius = 4
-CaveConfig.ChunksPerTick = 2 -- max chunk generations per tick (throttle)
+CaveConfig.ChunksPerTick = 1 -- max chunk generations per tick (два уровня: бюджет снижен)
 CaveConfig.BootstrapRadius = 2 -- startup prefetch radius around (0,0)
 
-return CaveConfig]]></ProtectedString>
+return CaveConfig
+]]></ProtectedString>
 				<string name="ScriptGuid">{19FD7699-7C3B-4D2E-A995-3E7C7FB6A038}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -2053,9 +2090,10 @@ return CaveConfig]]></ProtectedString>
 		<Item class="ModuleScript" referent="RBXBEEF0000000000000000000000000002">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source"><![CDATA[-- CaveGenerator v2 · детерминированная генерация сетки чанка
+				<ProtectedString name="Source"><![CDATA[-- CaveGenerator v3 · детерминированная генерация уровней (L1 «верх», L2 «глубины»)
+-- Один и тот же алгоритм на каждый уровень; параметры — в CaveConfig.Levels[level].
+-- Сетка чанка: g[z][x], true = стена; маска crawl[z][x] — проход «ползком».
 -- Топология: сквозные «потоки» (W-E + N-S), проходы границ, залы CA, якорь, flood fill.
--- Сетка: g[z][x], true = стена.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
@@ -2072,25 +2110,37 @@ local function mix(h: number, v: number): number
 	return h
 end
 
-function CaveGenerator.chunkSeed(cx: number, cz: number): number
+local function levelConfig(level: number?)
+	return CaveConfig.Levels[level or 1]
+end
+
+-- Сид чанка уровня. Соль 0 у L1 → прежний мир; у L2 соль даёт независимый рисунок.
+function CaveGenerator.chunkSeed(cx: number, cz: number, level: number?): number
+	local cfg = levelConfig(level)
 	local h = CaveConfig.WorldSeed % M
 	h = mix(h, cx + 1013)
 	h = mix(h, cz + 2027)
+	if cfg.SeedSalt ~= 0 then
+		h = mix(h, cfg.SeedSalt)
+	end
 	return h
 end
 
-local function edgeSeed(cx: number, cz: number, axis: number): number
+local function edgeSeed(cx: number, cz: number, axis: number, cfg): number
 	local h = CaveConfig.WorldSeed % M
 	h = mix(h, cx + 3001)
 	h = mix(h, cz + 4001)
 	h = mix(h, axis + 5003)
+	if cfg.SeedSalt ~= 0 then
+		h = mix(h, cfg.SeedSalt)
+	end
 	return h
 end
 
-local function borderPasses(cx: number, cz: number, axis: number): { number }
-	local rng = Random.new(edgeSeed(cx, cz, axis))
+local function borderPasses(cx: number, cz: number, axis: number, cfg): { number }
+	local rng = Random.new(edgeSeed(cx, cz, axis, cfg))
 	local out = {}
-	while #out < CaveConfig.BorderPasses do
+	while #out < cfg.BorderPasses do
 		local t = rng:NextInteger(2, S - 3)
 		local ok = true
 		for _, p in ipairs(out) do
@@ -2115,6 +2165,18 @@ local function newGrid(): { { boolean } }
 		g[z] = row
 	end
 	return g
+end
+
+local function newMask(): { { boolean } }
+	local m = {}
+	for z = 0, S - 1 do
+		local row = {}
+		for x = 0, S - 1 do
+			row[x] = false
+		end
+		m[z] = row
+	end
+	return m
 end
 
 local function carveRect(g, x0: number, z0: number, x1: number, z1: number)
@@ -2155,9 +2217,8 @@ local function carveThroat(g, side: number, t: number)
 end
 
 -- Извилистый поток от (x0,z0) к (x1,z1): сегменты по 3-7 клеток по оси + виражи.
-local function carveFlow(g, rng, x0: number, z0: number, x1: number, z1: number)
+local function carveFlow(g, rng, x0: number, z0: number, x1: number, z1: number, w: number)
 	local x, z = x0, z0
-	local w = CaveConfig.PathWidth
 	carveCell(g, x, z, w)
 	for _ = 1, 120 do
 		if x == x1 and z == z1 then
@@ -2231,13 +2292,13 @@ local function carveSpur(g, x: number, z: number, tx: number, tz: number, maxLen
 end
 
 -- Органический зал: CA внутри квадрата, копия открытых клеток в сетку.
-local function carveChamber(g, rng, x0: number, z0: number, size: number)
+local function carveChamber(g, rng, x0: number, z0: number, size: number, cfg)
 	local w = size + 1
 	local cells = {}
 	for z = 0, w do
 		cells[z] = {}
 		for x = 0, w do
-			cells[z][x] = rng:NextNumber() <= CaveConfig.ChamberWallChance
+			cells[z][x] = rng:NextNumber() <= cfg.ChamberWallChance
 		end
 	end
 	local function count(x: number, z: number): number
@@ -2254,13 +2315,13 @@ local function carveChamber(g, rng, x0: number, z0: number, size: number)
 		end
 		return n
 	end
-	for _ = 1, CaveConfig.ChamberSmoothIterations do
+	for _ = 1, cfg.ChamberSmoothIterations do
 		local nc = {}
 		for z = 0, w do
 			nc[z] = {}
 			for x = 0, w do
 				local n = count(x, z)
-				nc[z][x] = (cells[z][x] and n >= CaveConfig.ChamberCASurvive) or n >= CaveConfig.ChamberCABirth
+				nc[z][x] = (cells[z][x] and n >= cfg.ChamberCASurvive) or n >= cfg.ChamberCABirth
 			end
 		end
 		cells = nc
@@ -2273,15 +2334,15 @@ local function carveChamber(g, rng, x0: number, z0: number, size: number)
 	local seen = {}
 	local queue = { { mid, mid + 1 }, { mid, mid }, { mid + 1, mid }, { mid + 1, mid + 1 } }
 	for _, c in ipairs(queue) do
-		seen[c[2] * 32 + c[1]] = true
+		seen[c[2] * S + c[1]] = true
 	end
 	while #queue > 0 do
 		local c = table.remove(queue)
 		local x, z = c[1], c[2]
 		for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
 			local nx, nz = x + d[1], z + d[2]
-			if nx >= 0 and nx <= w and nz >= 0 and nz <= w and not seen[nz * 32 + nx] and not cells[nz][nx] then
-				seen[nz * 32 + nx] = true
+			if nx >= 0 and nx <= w and nz >= 0 and nz <= w and not seen[nz * S + nx] and not cells[nz][nx] then
+				seen[nz * S + nx] = true
 				carveRect(g, x0 + nx - 1, z0 + nz - 1, x0 + nx + 1, z0 + nz + 1)
 				table.insert(queue, { nx, nz })
 			end
@@ -2290,14 +2351,55 @@ local function carveChamber(g, rng, x0: number, z0: number, size: number)
 	return x0 + mid, z0 + mid
 end
 
-function CaveGenerator.generateChunkGrid(cx: number, cz: number)
-	local rng = Random.new(CaveGenerator.chunkSeed(cx, cz))
-	local g = newGrid()
+-- Узкий отнорок «ползком»: ширина 1 клетка, клетки помечаются в маске crawl.
+-- Потолок над ними опускается в TerrainWriter (CrawlClearance), поэтому
+-- стоя пройти нельзя; механика ползка появится отдельной задачей.
+local function carveCrawlSpur(g, crawl, rng, x: number, z: number, maxLen: number)
+	local dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+	local dir = dirs[rng:NextInteger(1, #dirs)]
+	local len = rng:NextInteger(4, math.max(4, maxLen))
+	local cx, cz = x, z
 
-	local wp = borderPasses(cx - 1, cz, 0)
-	local ep = borderPasses(cx, cz, 0)
-	local np = borderPasses(cx, cz - 1, 1)
-	local sp = borderPasses(cx, cz, 1)
+	local function cut(nx: number, nz: number): boolean
+		if nx < 1 or nx > S - 2 or nz < 1 or nz > S - 2 then
+			return false
+		end
+		if g[nz][nx] then
+			g[nz][nx] = false
+			crawl[nz][nx] = true
+		end
+		return true
+	end
+
+	for _ = 1, len do
+		cx += dir[1]
+		cz += dir[2]
+		if not cut(cx, cz) then
+			break
+		end
+		-- лёгкий изгиб, чтобы щель не была идеально прямой
+		if rng:NextNumber() < 0.35 then
+			local side = dirs[rng:NextInteger(1, #dirs)]
+			local perpendicular = (side[1] == 0 and dir[1] ~= 0) or (side[2] == 0 and dir[2] ~= 0)
+			if perpendicular and cut(cx + side[1], cz + side[2]) then
+				cx += side[1]
+				cz += side[2]
+			end
+		end
+	end
+end
+
+-- Сетка одного уровня чанка + маска «ползком».
+local function generateLevelGrid(cx: number, cz: number, level: number, shaft)
+	local cfg = levelConfig(level)
+	local rng = Random.new(CaveGenerator.chunkSeed(cx, cz, level))
+	local g = newGrid()
+	local crawl = newMask()
+
+	local wp = borderPasses(cx - 1, cz, 0, cfg)
+	local ep = borderPasses(cx, cz, 0, cfg)
+	local np = borderPasses(cx, cz - 1, 1, cfg)
+	local sp = borderPasses(cx, cz, 1, cfg)
 	for _, t in ipairs(wp) do
 		carveThroat(g, 0, t)
 	end
@@ -2311,28 +2413,42 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 		carveThroat(g, 3, t)
 	end
 
-	carveFlow(g, rng, 2, wp[1], C, C)
-	carveFlow(g, rng, C, C, S - 3, ep[1])
-	carveFlow(g, rng, 2, wp[2], S - 3, ep[2])
-	carveFlow(g, rng, np[1], 2, C, C)
-	carveFlow(g, rng, C, C, sp[1], S - 3)
-	if rng:NextNumber() < CaveConfig.SecondaryPathChance then
-		carveFlow(g, rng, np[2], 2, sp[2], S - 3)
+	local w = cfg.PathWidth
+	carveFlow(g, rng, 2, wp[1], C, C, w)
+	carveFlow(g, rng, C, C, S - 3, ep[1], w)
+	carveFlow(g, rng, 2, wp[2], S - 3, ep[2], w)
+	carveFlow(g, rng, np[1], 2, C, C, w)
+	carveFlow(g, rng, C, C, sp[1], S - 3, w)
+	if rng:NextNumber() < cfg.SecondaryPathChance then
+		carveFlow(g, rng, np[2], 2, sp[2], S - 3, w)
 	else
-		carveSpur(g, np[2], 2, C, C, CaveConfig.SpurMaxLength)
-		carveSpur(g, sp[2], S - 3, C, C, CaveConfig.SpurMaxLength)
+		carveSpur(g, np[2], 2, C, C, cfg.SpurMaxLength)
+		carveSpur(g, sp[2], S - 3, C, C, cfg.SpurMaxLength)
 	end
 
-	for _ = 1, CaveConfig.ChamberCount do
-		local size = rng:NextInteger(CaveConfig.ChamberSizeMin, CaveConfig.ChamberSizeMax)
+	for _ = 1, cfg.ChamberCount do
+		local size = rng:NextInteger(cfg.ChamberSizeMin, cfg.ChamberSizeMax)
 		local x0 = rng:NextInteger(2, S - 2 - size)
 		local z0 = rng:NextInteger(2, S - 2 - size)
-		carveChamber(g, rng, x0, z0, size)
+		carveChamber(g, rng, x0, z0, size, cfg)
 		carveSpur(g, x0 + math.floor(size / 2), z0 + math.floor(size / 2), C, C, S)
 	end
 
 	carveRect(g, C - 1, C - 1, C + 1, C + 1)
 
+	if shaft then
+		-- альков шахты: отдельная камера у якоря (дыра не перерезает основные потоки)
+		local r = CaveConfig.Shaft.AlcoveRadius
+		local hx, hz = shaft.localX, shaft.localZ
+		carveRect(g, hx - r, hz - r, hx + r, hz + r)
+		carveSpur(g, hx, hz, C, C, S)
+	end
+
+	for _ = 1, cfg.CrawlSpurCount do
+		carveCrawlSpur(g, crawl, rng, C, C, cfg.CrawlSpurMaxLength)
+	end
+
+	-- связность: всё, что не достижимо от якоря, — стена
 	local visited = { [C * S + C] = true }
 	local queue = { { x = C, z = C } }
 	while #queue > 0 do
@@ -2350,17 +2466,21 @@ function CaveGenerator.generateChunkGrid(cx: number, cz: number)
 		for x = 0, S - 1 do
 			if not g[z][x] and not visited[z * S + x] then
 				g[z][x] = true
+				crawl[z][x] = false
 			end
 		end
 	end
 
-	return g
+	return g, crawl
 end
 
-local function hash2(x: number, z: number): number
+local function hash2(x: number, z: number, salt: number): number
 	local h = CaveConfig.WorldSeed % M
 	h = mix(h, x + 7001)
 	h = mix(h, z + 9001)
+	if salt ~= 0 then
+		h = mix(h, salt)
+	end
 	return (h % 100000) / 100000
 end
 
@@ -2368,33 +2488,36 @@ local function fade(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
--- Плавная высота потолка: value noise по мировым клеткам, квантование шагом CeilStep.
-function CaveGenerator.ceilingHeightStuds(worldCellX: number, worldCellZ: number): number
-	local P = CaveConfig.NoiseWavelength
+-- Плавная высота потолка уровня: value noise по мировым клеткам,
+-- квантование шагом CeilStep (абсолютные studs от FloorBase).
+function CaveGenerator.ceilingHeightStuds(level: number, worldCellX: number, worldCellZ: number): number
+	local cfg = levelConfig(level)
+	local P = cfg.NoiseWavelength
 	local fx, fz = worldCellX / P, worldCellZ / P
 	local x0, z0 = math.floor(fx), math.floor(fz)
 	local tx, tz = fade(fx - x0), fade(fz - z0)
-	local v00 = hash2(x0, z0)
-	local v10 = hash2(x0 + 1, z0)
-	local v01 = hash2(x0, z0 + 1)
-	local v11 = hash2(x0 + 1, z0 + 1)
+	local v00 = hash2(x0, z0, cfg.SeedSalt)
+	local v10 = hash2(x0 + 1, z0, cfg.SeedSalt)
+	local v01 = hash2(x0, z0 + 1, cfg.SeedSalt)
+	local v11 = hash2(x0 + 1, z0 + 1, cfg.SeedSalt)
 	local a = v00 + (v10 - v00) * tx
 	local b = v01 + (v11 - v01) * tx
 	local v = a + (b - a) * tz
-	local h = CaveConfig.CeilMin + v * (CaveConfig.CeilMax - CaveConfig.CeilMin)
-	return math.floor(h / CaveConfig.CeilStep + 0.5) * CaveConfig.CeilStep
+	local h = cfg.FloorBase + cfg.CeilMin + v * (cfg.CeilMax - cfg.CeilMin)
+	return math.floor(h / cfg.CeilStep + 0.5) * cfg.CeilStep
 end
 
 -- Smooth floor height: low-frequency value noise, NO quantization
 -- (fractional occupancy in terrain gives gentle continuous ramps).
-function CaveGenerator.floorHeightStuds(worldCellX: number, worldCellZ: number): number
-	local P = CaveConfig.FloorWavelength
+function CaveGenerator.floorHeightStuds(level: number, worldCellX: number, worldCellZ: number): number
+	local cfg = levelConfig(level)
+	local P = cfg.FloorWavelength
 	local fx, fz = worldCellX / P, worldCellZ / P
 	local x0, z0 = math.floor(fx), math.floor(fz)
 	local tx, tz = fade(fx - x0), fade(fz - z0)
 	-- salted hash to decorrelate from ceiling noise
 	local function fhash(a: number, b: number): number
-		return hash2(a + 170003, b + 190007)
+		return hash2(a + 170003, b + 190007, cfg.SeedSalt)
 	end
 	local v00 = fhash(x0, z0)
 	local v10 = fhash(x0 + 1, z0)
@@ -2403,7 +2526,7 @@ function CaveGenerator.floorHeightStuds(worldCellX: number, worldCellZ: number):
 	local a = v00 + (v10 - v00) * tx
 	local b = v01 + (v11 - v01) * tx
 	local v = a + (b - a) * tz
-	return v * CaveConfig.FloorMax
+	return cfg.FloorBase + v * cfg.FloorMax
 end
 
 function CaveGenerator.cellWorldPosition(cx: number, cz: number, x: number, z: number): Vector3
@@ -2415,6 +2538,79 @@ function CaveGenerator.anchorPosition(cx: number, cz: number): Vector3
 	return CaveGenerator.cellWorldPosition(cx, cz, C, C) + Vector3.new(CaveConfig.CellSize / 2, 3, CaveConfig.CellSize / 2)
 end
 
+-- Экстремум высоты пола уровня в квадрате вокруг клетки (для шахты).
+local function floorExtreme(level: number, cellX: number, cellZ: number, radiusCells: number, wantMax: boolean): number
+	local best = nil
+	for dz = -radiusCells, radiusCells do
+		for dx = -radiusCells, radiusCells do
+			local h = CaveGenerator.floorHeightStuds(level, cellX + dx, cellZ + dz)
+			if best == nil or (wantMax and h > best) or (not wantMax and h < best) then
+				best = h
+			end
+		end
+	end
+	return best
+end
+
+-- План шахты в чанке (или nil): локальная клетка алькова + сторона лестницы.
+-- Детерминированно от координат чанка; мировые высоты считаются после сеток.
+function CaveGenerator.shaftPlan(cx: number, cz: number)
+	local cfg = CaveConfig.Shaft
+	if not cfg or not cfg.Enabled then
+		return nil
+	end
+	if cx == 0 and cz == 0 then
+		return nil -- у самого спавна шахту не ставим
+	end
+	local rng = Random.new(CaveGenerator.chunkSeed(cx, cz, 1) + 17)
+	if rng:NextNumber() >= cfg.Chance then
+		return nil
+	end
+	local dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+	local dir = dirs[rng:NextInteger(1, #dirs)]
+	local localX = math.clamp(C + dir[1] * cfg.AlcoveDistance, 3, S - 4)
+	local localZ = math.clamp(C + dir[2] * cfg.AlcoveDistance, 3, S - 4)
+	return {
+		localX = localX,
+		localZ = localZ,
+		ladderDir = rng:NextInteger(1, 4),
+	}
+end
+
+-- Мировые координаты и высоты шахты (после генерации сеток уровней).
+function CaveGenerator.finishShaft(shaft, cx: number, cz: number)
+	local cfg = CaveConfig.Shaft
+	local cellSize = CaveConfig.CellSize
+	local cellX = cx * S + shaft.localX
+	local cellZ = cz * S + shaft.localZ
+	local radiusCells = math.ceil(cfg.Radius / cellSize) + 1
+	shaft.cellX = cellX
+	shaft.cellZ = cellZ
+	shaft.centerX = (cellX + 0.5) * cellSize
+	shaft.centerZ = (cellZ + 0.5) * cellSize
+	shaft.radius = cfg.Radius
+	-- верх — максимальный пол L1 под отверстием, низ — минимальный пол L2
+	shaft.topY = floorExtreme(1, cellX, cellZ, radiusCells, true) + 1
+	shaft.bottomY = floorExtreme(2, cellX, cellZ, radiusCells, false)
+	return shaft
+end
+
+-- Данные чанка: сетки всех уровней + шахта (если есть).
+function CaveGenerator.generateChunk(cx: number, cz: number)
+	local shaft = CaveGenerator.shaftPlan(cx, cz)
+	local levels = {}
+	for level = 1, #CaveConfig.Levels do
+		local grid, crawl = generateLevelGrid(cx, cz, level, shaft)
+		levels[level] = { grid = grid, crawl = crawl }
+	end
+	if shaft then
+		CaveGenerator.finishShaft(shaft, cx, cz)
+	end
+	return {
+		levels = levels,
+		shaft = shaft,
+	}
+end
 
 return CaveGenerator
 ]]></ProtectedString>
@@ -2433,10 +2629,10 @@ return CaveGenerator
 		<Item class="ModuleScript" referent="RBXDEAD0000000000000000000000000003">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source"><![CDATA[-- TerrainWriter | chunk geometry v3: SmoothTerrain voxels with fractional occupancy
--- 1 terrain voxel = 1 world cell (4 studs). Rock is a solid mass; open cells
--- carve air between floorY and ceilY. Fractional occupancy at the boundaries
--- makes the engine render smooth rounded walls, ramps and wavy ceilings.
+				<ProtectedString name="Source"><![CDATA[-- TerrainWriter | геометрия уровней (SmoothTerrain, 1 воксель = 1 клетка)
+-- Каждый уровень пишется своей полосой по высоте; между уровнями — сплошной
+-- монолит. Шахта вырезается из полос (дробная занятость по горизонтали) и
+-- из монолита, чтобы отверстие вписывалось в рельеф и не имело ступенек.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
@@ -2444,20 +2640,27 @@ local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 
 local S = CaveConfig.ChunkSize
 local CELL = CaveConfig.CellSize
-local Y0 = CaveConfig.TerrainYMin
-local Y1 = CaveConfig.TerrainYTop
 local RES = 4 -- WriteVoxels resolution (studs)
-local NY = math.floor((Y1 - Y0) / RES)
+local ROCK_BELOW_FLOOR = 8 -- сколько камня держим под полом уровня (studs)
+local ROCK_ABOVE_CEIL = 4 -- запас камня над самым высоким потолком (studs)
 
-local ROCK = CaveConfig.RockMaterial
 local AIR = Enum.Material.Air
 
 local TerrainWriter = {}
 
-local function chunkRegion(cx: number, cz: number): Region3
+-- Полосы уровней: низ, верх (выровнен по RES), число вокселей по высоте.
+local BANDS = {}
+for level = 1, #CaveConfig.Levels do
+	local cfg = CaveConfig.Levels[level]
+	local yMin = cfg.FloorBase - ROCK_BELOW_FLOOR
+	local yMax = cfg.FloorBase + math.ceil((cfg.CeilMax + ROCK_ABOVE_CEIL) / RES) * RES
+	BANDS[level] = { yMin = yMin, yMax = yMax, ny = math.floor((yMax - yMin) / RES), material = cfg.Material }
+end
+
+local function chunkRegion(cx: number, cz: number, yMin: number, yMax: number): Region3
 	local ox = cx * S * CELL
 	local oz = cz * S * CELL
-	return Region3.new(Vector3.new(ox, Y0, oz), Vector3.new(ox + S * CELL, Y1, oz + S * CELL))
+	return Region3.new(Vector3.new(ox, yMin, oz), Vector3.new(ox + S * CELL, yMax, oz + S * CELL))
 end
 
 -- Solid quarters of a voxel row [y0, y1] over an OPEN cell:
@@ -2477,44 +2680,172 @@ local function solidQuarters(y0: number, y1: number, floorY: number, ceilY: numb
 	return q
 end
 
-function TerrainWriter.writeChunk(cx: number, cz: number, grid)
+-- Насколько воксель вырезан шахтой: 0 = не трогать, 1 = полностью воздух.
+-- Стенка шахты «мягкая»: воздух до radius - 2, камень от radius + 2 (плавный край).
+local function shaftCut(shaft, y0: number, y1: number, dStuds: number): number
+	if not shaft then
+		return 0
+	end
+	if y1 <= shaft.bottomY or y0 >= shaft.topY then
+		return 0
+	end
+	local vertical = (math.min(y1, shaft.topY) - math.max(y0, shaft.bottomY)) / (y1 - y0)
+	if vertical <= 0 then
+		return 0
+	end
+	local ring = math.clamp((dStuds - shaft.radius) / (RES / 2) + 0.5, 0, 1)
+	return vertical * (1 - ring)
+end
+
+local function writeBand(cx: number, cz: number, level: number, levelData, shaft)
+	local band = BANDS[level]
+	local cfg = CaveConfig.Levels[level]
+	local grid = levelData.grid
+	local crawl = levelData.crawl
 	local wox = cx * S
 	local woz = cz * S
+
 	local materials = {}
 	local occupancy = {}
 	for vx = 1, S do
 		materials[vx] = {}
 		occupancy[vx] = {}
-		for vy = 1, NY do
+		for vy = 1, band.ny do
 			materials[vx][vy] = {}
 			occupancy[vx][vy] = {}
 		end
 	end
+
 	for vx = 1, S do
 		local wx = wox + vx - 1
 		for vz = 1, S do
 			local wz = woz + vz - 1
-			local floorY = CaveGenerator.floorHeightStuds(wx, wz)
-			local ceilY = CaveGenerator.ceilingHeightStuds(wx, wz)
-			local isWall = grid[vz - 1][vx - 1] -- grid[z][x], 0-based
-			for vy = 1, NY do
-				local y0 = Y0 + (vy - 1) * RES
+			local isWall = grid[vz - 1][vx - 1]
+			local floorY = CaveGenerator.floorHeightStuds(level, wx, wz)
+			local ceilY = CaveGenerator.ceilingHeightStuds(level, wx, wz)
+			if cfg.CrawlClearance > 0 and crawl and crawl[vz - 1][vx - 1] then
+				-- проход «ползком»: потолок опускается, стоя не пройти
+				ceilY = math.min(ceilY, floorY + cfg.CrawlClearance)
+			end
+			local dStuds = 0
+			if shaft then
+				local dx = (wx + 0.5) * CELL - shaft.centerX
+				local dz = (wz + 0.5) * CELL - shaft.centerZ
+				dStuds = math.sqrt(dx * dx + dz * dz)
+			end
+			local nearShaft = shaft ~= nil and dStuds <= shaft.radius + RES
+			for vy = 1, band.ny do
+				local y0 = band.yMin + (vy - 1) * RES
 				local y1 = y0 + RES
 				local q = isWall and RES or solidQuarters(y0, y1, floorY, ceilY)
-				if q < 0 then q = 0 elseif q > RES then q = RES end
+				if nearShaft then
+					q = q * (1 - shaftCut(shaft, y0, y1, dStuds))
+				end
+				if q < 0 then
+					q = 0
+				elseif q > RES then
+					q = RES
+				end
 				occupancy[vx][vy][vz] = q / RES
-				materials[vx][vy][vz] = (q > 0) and ROCK or AIR
+				materials[vx][vy][vz] = (q > 0) and band.material or AIR
 			end
 		end
 	end
-	workspace.Terrain:WriteVoxels(chunkRegion(cx, cz), RES, materials, occupancy)
+
+	workspace.Terrain:WriteVoxels(chunkRegion(cx, cz, band.yMin, band.yMax), RES, materials, occupancy)
+end
+
+-- Срединный монолит между полосами уровней: сплошной камень (быстрый FillRegion).
+-- Нижняя половина — камень нижнего уровня, верхняя — верхнего.
+local function fillMidRock(cx: number, cz: number)
+	local upper = BANDS[1]
+	local lower = BANDS[#BANDS]
+	if lower.yMax >= upper.yMin then
+		return
+	end
+	local midY = math.floor(((lower.yMax + upper.yMin) / 2) / RES) * RES
+	local function fill(y0: number, y1: number, material)
+		if y1 > y0 then
+			workspace.Terrain:FillRegion(chunkRegion(cx, cz, y0, y1), RES, material)
+		end
+	end
+	fill(lower.yMax, math.max(lower.yMax, midY), lower.material)
+	fill(math.min(midY, upper.yMin), upper.yMin, upper.material)
+end
+
+-- Пробить шахту в срединном монолите (полосы уровней обрабатываются в writeBand).
+local function carveShaftCore(cx: number, cz: number, shaft)
+	local upper = BANDS[1]
+	local lower = BANDS[#BANDS]
+	local yMin = lower.yMax
+	local yMax = upper.yMin
+	if yMax <= yMin then
+		return
+	end
+	local half = RES * 4 -- 16 studs в сторону: больше радиуса шахты
+	local x0 = math.floor((shaft.centerX - half) / RES) * RES
+	local z0 = math.floor((shaft.centerZ - half) / RES) * RES
+	local side = half * 2
+	local nx = side / RES
+	local ny = math.floor((yMax - yMin) / RES)
+	local material = upper.material
+
+	local materials = {}
+	local occupancy = {}
+	for vx = 1, nx do
+		materials[vx] = {}
+		occupancy[vx] = {}
+		for vy = 1, ny do
+			materials[vx][vy] = {}
+			occupancy[vx][vy] = {}
+		end
+	end
+	for vx = 1, nx do
+		local px = x0 + (vx - 0.5) * RES
+		for vz = 1, nx do
+			local pz = z0 + (vz - 0.5) * RES
+			local dx, dz = px - shaft.centerX, pz - shaft.centerZ
+			local d = math.sqrt(dx * dx + dz * dz)
+			for vy = 1, ny do
+				local y0 = yMin + (vy - 1) * RES
+				local y1 = y0 + RES
+				local occ = 1 - shaftCut(shaft, y0, y1, d)
+				if occ < 0 then
+					occ = 0
+				elseif occ > 1 then
+					occ = 1
+				end
+				occupancy[vx][vy][vz] = occ
+				materials[vx][vy][vz] = (occ > 0) and material or AIR
+			end
+		end
+	end
+
+	local region = Region3.new(Vector3.new(x0, yMin, z0), Vector3.new(x0 + side, yMax, z0 + side))
+	workspace.Terrain:WriteVoxels(region, RES, materials, occupancy)
+end
+
+function TerrainWriter.writeChunk(cx: number, cz: number, data)
+	for level = 1, #CaveConfig.Levels do
+		writeBand(cx, cz, level, data.levels[level], data.shaft)
+	end
+	fillMidRock(cx, cz)
+	if data.shaft then
+		carveShaftCore(cx, cz, data.shaft)
+	end
 end
 
 function TerrainWriter.removeChunk(cx: number, cz: number)
-	workspace.Terrain:FillRegion(chunkRegion(cx, cz), RES, AIR)
+	local yMin, yMax = BANDS[1].yMin, BANDS[1].yMax
+	for level = 2, #BANDS do
+		yMin = math.min(yMin, BANDS[level].yMin)
+		yMax = math.max(yMax, BANDS[level].yMax)
+	end
+	workspace.Terrain:FillRegion(chunkRegion(cx, cz, yMin, yMax), RES, AIR)
 end
 
-return TerrainWriter]]></ProtectedString>
+return TerrainWriter
+]]></ProtectedString>
 				<string name="ScriptGuid">{C96EBA60-05D8-49A0-88FF-90A59025CC5F}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -2810,7 +3141,7 @@ local CELL = CaveConfig.CellSize
 local anchor = CaveGenerator.anchorPosition(0, 0)
 local anchorCellX = math.floor(anchor.X / CELL)
 local anchorCellZ = math.floor(anchor.Z / CELL)
-local floorY = CaveGenerator.floorHeightStuds(anchorCellX, anchorCellZ)
+local floorY = CaveGenerator.floorHeightStuds(1, anchorCellX, anchorCellZ)
 local spawnPos = Vector3.new(anchor.X, floorY + SimpleCharacter.spawnOffset() + 0.2, anchor.Z)
 local respawnDelay = Players.RespawnTime
 
@@ -2861,7 +3192,11 @@ Players.PlayerRemoving:Connect(function(plr: Player)
 	end
 end)
 
-print("[Caves] World started: terrain chunks around (0,0), streaming active, simple character")]]></ProtectedString>
+print(string.format(
+	"[Caves] World started: %d levels (L1 anchor), streaming active, simple character",
+	#CaveConfig.Levels
+))
+]]></ProtectedString>
 				<bool name="Disabled">false</bool>
 				<Content name="LinkedSource"><null></null></Content>
 				<token name="RunContext">0</token>
@@ -2884,6 +3219,7 @@ print("[Caves] World started: terrain chunks around (0,0), streaming active, sim
 -- Реестр чанков: догрузка в радиусе ViewRadius вокруг каждого игрока,
 -- выгрузка за UnloadRadius от ВСЕХ игроков сразу (кооп 1-4, D003).
 -- Генерация детерминированная: выгруженный чанк восстанавливается бит-в-бит.
+-- В чанке пишутся все уровни глубины (D013) + шахта с лестницей, если она есть.
 -- Bootstrap не блокирует кадр: якорь грузится сразу, остальное — очередью.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2892,6 +3228,7 @@ local Players = game:GetService("Players")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 local TerrainWriter = require(ReplicatedStorage:WaitForChild("TerrainWriter"))
+local ShaftBuilder = require(script.Parent:WaitForChild("ShaftBuilder"))
 
 local CHUNK_STUDS = CaveConfig.ChunkSize * CaveConfig.CellSize
 local VIEW_R = CaveConfig.ViewRadius
@@ -2901,7 +3238,7 @@ local MAX_PER_TICK = CaveConfig.ChunksPerTick or 2 -- максимум гене�
 local SLOW_CHUNK_MS = 25 -- порог лога медленной генерации, мс
 
 local ChunkManager = {}
-local loaded = {} -- key "cx,cz" -> {cx, cz}
+local loaded = {} -- key "cx,cz" -> {cx, cz, structure}
 local running = false
 local prefetchQueue = {}
 local prefetchStartedAt = nil
@@ -2920,19 +3257,29 @@ function ChunkManager.ensureChunk(cx: number, cz: number)
 		return
 	end
 	local t0 = os.clock()
-	TerrainWriter.writeChunk(cx, cz, CaveGenerator.generateChunkGrid(cx, cz))
+	local data = CaveGenerator.generateChunk(cx, cz)
+	TerrainWriter.writeChunk(cx, cz, data)
+	local structure = nil
+	if data.shaft then
+		structure = ShaftBuilder.build(cx, cz, data.shaft)
+	end
 	local ms = (os.clock() - t0) * 1000
 	if ms >= SLOW_CHUNK_MS then
 		print(string.format("[Caves] slow chunk %d,%d: %.1f ms", cx, cz, ms))
 	end
-	loaded[k] = { cx = cx, cz = cz }
+	loaded[k] = { cx = cx, cz = cz, structure = structure }
 end
 
 function ChunkManager.unloadChunk(cx: number, cz: number)
-	if loaded[keyOf(cx, cz)] then
-		TerrainWriter.removeChunk(cx, cz)
-		loaded[keyOf(cx, cz)] = nil
+	local rec = loaded[keyOf(cx, cz)]
+	if not rec then
+		return
 	end
+	if rec.structure then
+		rec.structure:Destroy()
+	end
+	TerrainWriter.removeChunk(cx, cz)
+	loaded[keyOf(cx, cz)] = nil
 end
 
 -- Синхронная предзагрузка квадрата (для отладки и точечных сценариев).
@@ -3059,7 +3406,8 @@ function ChunkManager.start()
 	end)
 end
 
-return ChunkManager]]></ProtectedString>
+return ChunkManager
+]]></ProtectedString>
 				<string name="ScriptGuid">{4E7D2A51-9B84-4C3F-A6DE-2F5B08A17C22}</string>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
@@ -3687,6 +4035,83 @@ return FlashlightService]]></ProtectedString>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000504</UniqueId>
 			</Properties>
+		<Item class="ModuleScript" referent="RBXC7A15E0000000000000000000000D13">
+			<Properties>
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- ShaftBuilder | шахта между уровнями: вертикальная лестница в колодце
+-- Лестница (TrussPart) крепится к верхнему краю колодца и обрывается, не доходя
+-- до пола нижнего уровня: спуститься можно, подняться обратно — нет.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
+
+local ShaftBuilder = {}
+
+-- Сторона колодца, к которой прижата лестница (1..4) → горизонтальное направление.
+local LADDER_SIDES = {
+	Vector3.new(0, 0, -1),
+	Vector3.new(1, 0, 0),
+	Vector3.new(0, 0, 1),
+	Vector3.new(-1, 0, 0),
+}
+
+local function structuresFolder(): Folder
+	local folder = workspace:FindFirstChild("CaveStructures")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "CaveStructures"
+		folder.Parent = workspace
+	end
+	return folder
+end
+
+-- Собирает модель шахты в мире. Возвращает модель (удаляется при выгрузке чанка).
+function ShaftBuilder.build(cx: number, cz: number, shaft): Model
+	local cfg = CaveConfig.Shaft
+	local side = LADDER_SIDES[((shaft.ladderDir - 1) % #LADDER_SIDES) + 1]
+
+	-- низ лестницы висит над полом L2, верх торчит над полом L1
+	local bottomY = shaft.bottomY + cfg.LadderBottomGap
+	local topY = shaft.topY + cfg.LadderTopRise
+	local height = math.max(4, math.floor((topY - bottomY) / 2) * 2)
+	local centerY = topY - height / 2
+
+	-- лестница прижата к стенке колодца, но остаётся в воздухе (стенка скруглена)
+	local offset = math.max(0.5, shaft.radius - cfg.LadderWidth / 2 - 1)
+	local basePos = Vector3.new(shaft.centerX, 0, shaft.centerZ) + side * offset
+
+	local model = Instance.new("Model")
+	model.Name = string.format("Shaft_%d_%d", cx, cz)
+
+	local ladder = Instance.new("TrussPart")
+	ladder.Name = "Ladder"
+	ladder.Anchored = true
+	ladder.CanCollide = true
+	ladder.Material = Enum.Material.Metal
+	ladder.Color = Color3.fromRGB(72, 70, 66)
+	ladder.Size = Vector3.new(cfg.LadderWidth, height, cfg.LadderWidth)
+	local origin = Vector3.new(basePos.X, centerY, basePos.Z)
+	ladder.CFrame = CFrame.lookAt(origin, origin + side)
+	ladder.Parent = model
+
+	model.Parent = structuresFolder()
+	return model
+end
+
+return ShaftBuilder
+]]></ProtectedString>
+				<string name="ScriptGuid">{5B2D7C4E-9A31-4F60-8D27-0C5A17B3E9D1}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ShaftBuilder</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71e662124e9e16fd0b2023470000d013</UniqueId>
+			</Properties>
+		</Item>
 		</Item>
 	</Item>
 	<Item class="ServerStorage" referent="RBXFE59DC56DB504C6DB57733824858310D">
