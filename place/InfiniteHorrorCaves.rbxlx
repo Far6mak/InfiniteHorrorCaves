@@ -1211,7 +1211,7 @@ local function bindCharacter(char: Model)
 	if head and head:IsA("BasePart") then
 		head.LocalTransparencyModifier = 1
 	end
-	
+
 	-- own parts must not shadow the local flashlight
 	for _, part in ipairs(char:GetDescendants()) do
 		if part:IsA("BasePart") then
