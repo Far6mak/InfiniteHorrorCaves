@@ -973,7 +973,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			<float name="CharacterJumpPower">50</float>
 			<float name="CharacterMaxSlopeAngle">89</float>
 			<bool name="CharacterUseJumpPower">false</bool>
-			<float name="CharacterWalkSpeed">16</float>
+			<float name="CharacterWalkSpeed">10</float>
 			<bool name="ClassicDeath">true</bool>
 			<bool name="CreateDefaultPlayerModule">true</bool>
 			<token name="DevCameraOcclusionMode">0</token>
@@ -3040,8 +3040,8 @@ local MAX_STAMINA = 100
 local DRAIN_PER_SEC = 20
 local REGEN_PER_SEC = 15
 local REGEN_DELAY = 1
-local WALK_SPEED = 16
-local SPRINT_SPEED = 24
+local WALK_SPEED = 10
+local SPRINT_SPEED = 15
 local TICK = 0.1
 local PUBLISH_EVERY = 0.2
 local MOVE_EPS = 4
@@ -3254,7 +3254,7 @@ local SimpleCharacter = {}
 
 local BODY_COLOR = Color3.fromRGB(24, 24, 28)
 local HEAD_COLOR = Color3.fromRGB(42, 42, 48)
-local WALK_SPEED = 16
+local WALK_SPEED = 10
 local JUMP_HEIGHT = 5
 local HIP_HEIGHT = 1
 

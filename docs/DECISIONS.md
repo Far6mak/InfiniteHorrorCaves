@@ -63,3 +63,9 @@
 - Контекст: владелец импортировал Tool «Flash Light» (Handle 0.4×0.6×2.4, FileMesh, 2 звука, SpotLight) вместе с сервисными скриптами InputBinding.
 - Решение: оставить геометрию/звуки/свет. Tool перенесён в `ReplicatedStorage` как шаблон `FlashlightModel` (StarterPack очищен); из него удалены `LocalScript`, `Script Runtime`, `ScreenBuilder` и весь InputBinding-фреймворк (Studio-freecam/overlay, к фонарю не относится). Handle клонируется в руку в `SimpleCharacter` (масштаб 0.75, заход в руку 0.15); свет переименован в `FlashlightLight`, `Enabled = false` (управляет сервер), `Shadows = true`; звуки `Sound`/`equip` играет `FlashlightService` (клик при переключении/замене, equip при спавне).
 - Последствия: батарея/замена/тумблер остаются серверными; Tool-механика Roblox (Backpack/equip) не используется; модель уменьшена до 0.75 под низкий риг (константа `FLASHLIGHT_SCALE`), масштаб/позиция настраиваются.
+
+## D011 · 07.12.2026 · принято (владельцем)
+**Тема: снижение скорости персонажа**
+- Контекст: на низком риге (≈3.6 studs) скорости 16/24 studs/s ощущались слишком быстрыми.
+- Решение: ходьба 16 → 10, бег 24 → 15 studs/s; значения в `SimpleCharacter.WALK_SPEED`, `StaminaService.WALK_SPEED`/`SPRINT_SPEED` и `StarterPlayer.CharacterWalkSpeed`. Расход/регенерация выносливости не менялись (D004).
+- Последствия: передвижение медленнее и «тяжелее»; баланс подстраивается одной константой; прыжок не менялся.
