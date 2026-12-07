@@ -17,6 +17,7 @@
   - `StaminaService` (ServerScriptService): выносливость 100, расход 20/с при беге с движением, регенерация 15/с после 1 с покоя, скорость 16 → 24 studs/s; сервер авторитетен (атрибуты `Stamina`, `StaminaMax`, `Sprinting` + `Remotes/SetSprinting`), сброс при смерти/респавне.
   - `SurvivalHud` (StarterPlayerScripts): HUD слева сверху — красная полоса здоровья (`Humanoid.Health`) и тёмно-зелёная выносливость под ней, значения числом; бег на LeftShift/RightShift.
 - `Main`: запускает `StaminaService` после bootstrap чанков и старта стриминга.
+- Персонаж (Фаза 1): `SimpleCharacter` — низкий риг (невидимый HRP + Torso 1.8×2.4×1.2 + Head-шар 1.2), R6-суставы, высота ≈3.6 studs; ручной спавн в `Main` через `Player.Character`, network ownership игроку, респавн через `Players.RespawnTime`; камера `LockFirstPerson` (`StarterPlayer.CameraMode` + `Player.CameraMode`). HUD и `StaminaService` перепривязываются по изменению `Player.Character`.
 
 ### Decisions
 - D003 принято (владелец): мультиплеер — кооп, общий мир, сервер 1–4 игрока.
