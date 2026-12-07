@@ -1016,6 +1016,191 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 				<UniqueId name="UniqueId">71e662124e9e16fd0b202347000003fa</UniqueId>
 			</Properties>
+			<Item class="LocalScript" referent="RBX57A10000000000000000000000000006">
+				<Properties>
+					<ProtectedString name="Source">-- SurvivalHud | HUD выживания (Фаза 1: здоровье и выносливость)
+-- Слева сверху: здоровье (красная полоса), под ним выносливость (тёмно-зелёная).
+-- Бег: LeftShift / RightShift -&gt; Remotes/SetSprinting (решает сервер).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+local HEALTH_COLOR = Color3.fromRGB(205, 40, 40)
+local STAMINA_COLOR = Color3.fromRGB(0, 105, 55)
+local BAR_WIDTH = 280
+local BAR_HEIGHT = 30
+local BAR_GAP = 8
+
+local function createBar(parent: Instance, y: number, color: Color3, caption: string)
+	local bg = Instance.new("Frame")
+	bg.Name = "Bar"
+	bg.Position = UDim2.fromOffset(0, y)
+	bg.Size = UDim2.fromOffset(BAR_WIDTH, BAR_HEIGHT)
+	bg.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+	bg.BackgroundTransparency = 0.15
+	bg.BorderSizePixel = 0
+	bg.Parent = parent
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = bg
+
+	local outline = Instance.new("UIStroke")
+	outline.Color = Color3.fromRGB(0, 0, 0)
+	outline.Thickness = 2
+	outline.Transparency = 0.25
+	outline.Parent = bg
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = color
+	fill.BorderSizePixel = 0
+	fill.Parent = bg
+
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0, 6)
+	fillCorner.Parent = fill
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Label"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 16
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Text = caption
+	label.ZIndex = 2
+	label.Parent = bg
+
+	local labelStroke = Instance.new("UIStroke")
+	labelStroke.Color = Color3.fromRGB(0, 0, 0)
+	labelStroke.Thickness = 2
+	labelStroke.Parent = label
+
+	return fill, label
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "SurvivalHud"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 10
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local panel = Instance.new("Frame")
+panel.Name = "Panel"
+panel.Position = UDim2.fromOffset(24, 24)
+panel.Size = UDim2.fromOffset(BAR_WIDTH, BAR_HEIGHT * 2 + BAR_GAP)
+panel.BackgroundTransparency = 1
+panel.Parent = gui
+
+local healthFill, healthLabel = createBar(panel, 0, HEALTH_COLOR, "ЗДОРОВЬЕ")
+local staminaFill, staminaLabel = createBar(panel, BAR_HEIGHT + BAR_GAP, STAMINA_COLOR, "ВЫНОСЛИВОСТЬ")
+
+local humanoid = nil
+
+local function setBar(fill: Frame, label: TextLabel, caption: string, ratio: number, valueText: string)
+	fill.Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1)
+	label.Text = caption .. " " .. valueText
+end
+
+local function refreshHealth()
+	if not humanoid then
+		return
+	end
+	local maxHealth = math.max(humanoid.MaxHealth, 1)
+	local health = math.clamp(humanoid.Health, 0, maxHealth)
+	setBar(healthFill, healthLabel, "ЗДОРОВЬЕ", health / maxHealth, string.format("%d/%d", math.ceil(health), math.ceil(maxHealth)))
+end
+
+local function refreshStamina()
+	local maxStamina = player:GetAttribute("StaminaMax")
+	if typeof(maxStamina) ~= "number" or maxStamina &lt;= 0 then
+		maxStamina = 100
+	end
+	local stamina = player:GetAttribute("Stamina")
+	if typeof(stamina) ~= "number" then
+		stamina = maxStamina
+	end
+	setBar(staminaFill, staminaLabel, "ВЫНОСЛИВОСТЬ", stamina / maxStamina, string.format("%d", math.ceil(stamina)))
+end
+
+local function bindCharacter(char: Model)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if not hum then
+		return
+	end
+	humanoid = hum
+	refreshHealth()
+	humanoid.HealthChanged:Connect(refreshHealth)
+	humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(refreshHealth)
+end
+
+player.CharacterAdded:Connect(bindCharacter)
+if player.Character then
+	bindCharacter(player.Character)
+end
+
+player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
+player:GetAttributeChangedSignal("StaminaMax"):Connect(refreshStamina)
+refreshStamina()
+
+-- Бег: LeftShift / RightShift
+local sprintHeld = false
+local remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
+local setSprinting = remotes and remotes:WaitForChild("SetSprinting", 10)
+
+local function sendSprint(want: boolean)
+	if want == sprintHeld then
+		return
+	end
+	sprintHeld = want
+	if setSprinting then
+		setSprinting:FireServer(want)
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+	if gameProcessed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+		sendSprint(true)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input: InputObject)
+	if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+		sendSprint(false)
+	end
+end)
+
+UserInputService.WindowFocusReleased:Connect(function()
+	sendSprint(false)
+end)
+
+-- Сервер может выключить бег (кончилась выносливость) — синхронизируем зажатие
+player:GetAttributeChangedSignal("Sprinting"):Connect(function()
+	if player:GetAttribute("Sprinting") == false then
+		sprintHeld = false
+	end
+end)</ProtectedString>
+					<bool name="Disabled">false</bool>
+					<Content name="LinkedSource"><null></null></Content>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">SurvivalHud</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000502</UniqueId>
+				</Properties>
+			</Item>
 		</Item>
 		<Item class="StarterCharacterScripts" referent="RBX9BC604AB7DE045CF9D43A971683EDC38">
 			<Properties>
@@ -2195,6 +2380,7 @@ local Players = game:GetService("Players")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
+local StaminaService = require(script.Parent:WaitForChild("StaminaService"))
 
 -- Автоспавн Roblox не подходит: он ставит персонажа в точку по умолчанию (в породе).
 -- Спавним вручную и ставим модель в якорь чанка (0,0) на высоту пола.
@@ -2208,6 +2394,7 @@ end
 
 ChunkManager.bootstrap(0, 0)
 ChunkManager.start()
+StaminaService.start()
 
 local CELL = CaveConfig.CellSize
 local anchor = CaveGenerator.anchorPosition(0, 0)
@@ -2415,6 +2602,203 @@ return ChunkManager
 				<int64 name="SourceAssetId">-1</int64>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 				<UniqueId name="UniqueId">71d3cf85b8ec85750b20373b000003f5</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000005">
+			<Properties>
+				<ProtectedString name="Source">-- StaminaService | выносливость и бег (Фаза 1: базовые механики)
+-- Сервер — источник истины: запас выносливости, расход, регенерация, скорость.
+-- Клиент только просит включить/выключить бег через Remotes/SetSprinting.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StaminaService = {}
+
+local MAX_STAMINA = 100
+local DRAIN_PER_SEC = 20
+local REGEN_PER_SEC = 15
+local REGEN_DELAY = 1
+local WALK_SPEED = 16
+local SPRINT_SPEED = 24
+local TICK = 0.1
+local PUBLISH_EVERY = 0.2
+local MOVE_EPS = 4
+
+local state = {} -- [Player] = { stamina, sprinting, lastDrain, publishAt, ... }
+local setSprintingEvent = nil
+local started = false
+
+local function getHumanoid(plr: Player)
+	local char = plr.Character
+	if not char then
+		return nil, nil
+	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not humanoid or humanoid.Health &lt;= 0 then
+		return nil, nil
+	end
+	return humanoid, root
+end
+
+local function publish(plr: Player, rec)
+	local value = math.floor(rec.stamina * 10 + 0.5) / 10
+	if rec.publishedStamina ~= value then
+		rec.publishedStamina = value
+		plr:SetAttribute("Stamina", value)
+	end
+	if rec.publishedSprinting ~= rec.sprinting then
+		rec.publishedSprinting = rec.sprinting
+		plr:SetAttribute("Sprinting", rec.sprinting)
+	end
+end
+
+local function setSprinting(plr: Player, rec, value: boolean)
+	if rec.sprinting == value then
+		return
+	end
+	rec.sprinting = value
+	local humanoid = getHumanoid(plr)
+	if humanoid then
+		humanoid.WalkSpeed = value and SPRINT_SPEED or WALK_SPEED
+	end
+	publish(plr, rec)
+end
+
+local function onRequest(plr: Player, want: boolean)
+	local rec = state[plr]
+	if not rec then
+		return
+	end
+	if want then
+		if rec.stamina &gt; 0 and getHumanoid(plr) then
+			setSprinting(plr, rec, true)
+		end
+	else
+		setSprinting(plr, rec, false)
+	end
+end
+
+local function tick(dt: number)
+	local now = os.clock()
+	for plr, rec in pairs(state) do
+		local humanoid, root = getHumanoid(plr)
+		if not humanoid then
+			-- персонажа нет или он мёртв: сбрасываем запас к следующей жизни
+			if rec.sprinting or rec.stamina &lt; MAX_STAMINA then
+				rec.sprinting = false
+				rec.stamina = MAX_STAMINA
+				rec.lastDrain = now
+				publish(plr, rec)
+			end
+		else
+			local moving = false
+			if root then
+				local velocity = root.AssemblyLinearVelocity
+				moving = Vector2.new(velocity.X, velocity.Z).Magnitude &gt; MOVE_EPS
+			end
+			if rec.sprinting and moving and rec.stamina &gt; 0 then
+				rec.stamina -= DRAIN_PER_SEC * dt
+				rec.lastDrain = now
+				if rec.stamina &lt;= 0 then
+					rec.stamina = 0
+					setSprinting(plr, rec, false)
+				end
+			elseif now - rec.lastDrain &gt;= REGEN_DELAY then
+				rec.stamina = math.min(MAX_STAMINA, rec.stamina + REGEN_PER_SEC * dt)
+			end
+			if now &gt;= rec.publishAt then
+				rec.publishAt = now + PUBLISH_EVERY
+				publish(plr, rec)
+			end
+		end
+	end
+end
+
+function StaminaService.start()
+	if started then
+		return
+	end
+	started = true
+
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	setSprintingEvent = remotes:FindFirstChild("SetSprinting")
+	if not setSprintingEvent then
+		setSprintingEvent = Instance.new("RemoteEvent")
+		setSprintingEvent.Name = "SetSprinting"
+		setSprintingEvent.Parent = remotes
+	end
+	setSprintingEvent.OnServerEvent:Connect(function(plr: Player, want: any)
+		if typeof(want) ~= "boolean" then
+			return
+		end
+		onRequest(plr, want)
+	end)
+
+	local function onPlayer(plr: Player)
+		state[plr] = {
+			stamina = MAX_STAMINA,
+			sprinting = false,
+			lastDrain = os.clock(),
+			publishAt = 0,
+			publishedStamina = -1,
+			publishedSprinting = nil,
+		}
+		plr:SetAttribute("StaminaMax", MAX_STAMINA)
+		plr:SetAttribute("Stamina", MAX_STAMINA)
+		plr:SetAttribute("Sprinting", false)
+		plr.CharacterAdded:Connect(function(char: Model)
+			local rec = state[plr]
+			if rec then
+				rec.stamina = MAX_STAMINA
+				rec.sprinting = false
+				rec.lastDrain = os.clock()
+				publish(plr, rec)
+			end
+			local humanoid = char:WaitForChild("Humanoid", 5)
+			if humanoid then
+				humanoid.WalkSpeed = WALK_SPEED
+			end
+		end)
+		local humanoid = getHumanoid(plr)
+		if humanoid then
+			humanoid.WalkSpeed = WALK_SPEED
+		end
+	end
+
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		onPlayer(plr)
+	end
+	Players.PlayerRemoving:Connect(function(plr: Player)
+		state[plr] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			tick(TICK)
+		end
+	end)
+end
+
+return StaminaService</ProtectedString>
+				<string name="ScriptGuid">{6C1A7B2E-3F4D-4A5B-8C9D-0E1F2A3B4C5D}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">StaminaService</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000501</UniqueId>
 			</Properties>
 		</Item>
 	</Item>
