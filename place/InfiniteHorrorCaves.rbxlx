@@ -967,7 +967,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			<token name="AvatarJointUpgrade_SerializedRollout">2</token>
 			<float name="CameraMaxZoomDistance">128</float>
 			<float name="CameraMinZoomDistance">0.5</float>
-			<token name="CameraMode">0</token>
+			<token name="CameraMode">1</token>
 			<bool name="CharacterBreakJointsOnDeath">false</bool>
 			<float name="CharacterJumpHeight">7.19999981</float>
 			<float name="CharacterJumpPower">50</float>
@@ -1128,8 +1128,13 @@ local function refreshStamina()
 	setBar(staminaFill, staminaLabel, "ВЫНОСЛИВОСТЬ", stamina / maxStamina, string.format("%d", math.ceil(stamina)))
 end
 
+local boundChar = nil
+
 local function bindCharacter(char: Model)
-	local hum = char:WaitForChild("Humanoid", 10)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		hum = char:WaitForChild("Humanoid", 10)
+	end
 	if not hum then
 		return
 	end
@@ -1137,11 +1142,28 @@ local function bindCharacter(char: Model)
 	refreshHealth()
 	humanoid.HealthChanged:Connect(refreshHealth)
 	humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(refreshHealth)
+
+	-- в первом лице своя голова не должна закрывать камеру
+	local head = char:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		head.LocalTransparencyModifier = 1
+	end
 end
 
-player.CharacterAdded:Connect(bindCharacter)
+local function tryBind(char: Model?)
+	if not char or char == boundChar then
+		return
+	end
+	boundChar = char
+	bindCharacter(char)
+end
+
+player.CharacterAdded:Connect(tryBind)
+player:GetPropertyChangedSignal("Character"):Connect(function()
+	tryBind(player.Character)
+end)
 if player.Character then
-	bindCharacter(player.Character)
+	tryBind(player.Character)
 end
 
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
@@ -2373,8 +2395,8 @@ return TerrainWriter</ProtectedString>
 		</Properties>
 		<Item class="Script" referent="RBXA1100000000000000000000000000000F">
 			<Properties>
-				<ProtectedString name="Source">-- Main | server entry point (Phase 1: generator + infinite streaming)
--- Bootstrap chunk grid around (0,0) and start streaming. Spawn on the cave floor.
+				<ProtectedString name="Source">-- Main | server entry point (Phase 1: generator + streaming + simple character)
+-- Bootstrap chunk grid around (0,0), start streaming, spawn a low custom rig.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -2383,9 +2405,9 @@ local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
 local StaminaService = require(script.Parent:WaitForChild("StaminaService"))
+local SimpleCharacter = require(script.Parent:WaitForChild("SimpleCharacter"))
 
--- Автоспавн Roblox не подходит: он ставит персонажа в точку по умолчанию (в породе).
--- Спавним вручную и ставим модель в якорь чанка (0,0) на высоту пола.
+-- Персонажей создаём вручную (SimpleCharacter), автоспавн Roblox не используем.
 Players.CharacterAutoLoads = false
 
 -- На всякий случай убираем старую плиту-заготовку: пол — только терреин.
@@ -2405,45 +2427,57 @@ local anchor = CaveGenerator.anchorPosition(0, 0)
 local anchorCellX = math.floor(anchor.X / CELL)
 local anchorCellZ = math.floor(anchor.Z / CELL)
 local floorY = CaveGenerator.floorHeightStuds(anchorCellX, anchorCellZ)
-local spawnPos = Vector3.new(anchor.X, floorY + 4, anchor.Z)
+local spawnPos = Vector3.new(anchor.X, floorY + SimpleCharacter.spawnOffset() + 0.2, anchor.Z)
 local respawnDelay = Players.RespawnTime
 
--- Ставим персонажа на пол пещеры; после смерти через respawnDelay создаём заново.
-local function watchCharacter(plr: Player, char: Model)
-	local root = char:WaitForChild("HumanoidRootPart", 5)
-	if root then
-		char:PivotTo(CFrame.new(spawnPos))
+local function spawnCharacter(plr: Player)
+	local old = plr.Character
+	if old then
+		old:Destroy()
 	end
-	local humanoid = char:WaitForChild("Humanoid", 5)
+	local char = SimpleCharacter.create(plr)
+	char.Parent = workspace
+	char:PivotTo(CFrame.new(spawnPos))
+	plr.Character = char
+	pcall(function()
+		plr.CameraMode = Enum.CameraMode.LockFirstPerson
+	end)
+	local root = char.PrimaryPart
+	if root then
+		pcall(function()
+			root:SetNetworkOwner(plr)
+		end)
+	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
 			task.wait(respawnDelay)
 			if plr.Parent then
-				pcall(function()
-					plr:LoadCharacter()
-				end)
+				spawnCharacter(plr)
 			end
 		end)
 	end
 end
 
 local function onPlayer(plr: Player)
-	plr.CharacterAdded:Connect(function(char)
-		watchCharacter(plr, char)
-	end)
 	if plr.Character then
-		watchCharacter(plr, plr.Character)
-	else
-		plr:LoadCharacter()
+		plr.Character:Destroy()
 	end
+	spawnCharacter(plr)
 end
 
 Players.PlayerAdded:Connect(onPlayer)
 for _, plr in ipairs(Players:GetPlayers()) do
 	onPlayer(plr)
 end
+Players.PlayerRemoving:Connect(function(plr: Player)
+	local char = plr.Character
+	if char then
+		char:Destroy()
+	end
+end)
 
-print("[Caves] World started: terrain chunks around (0,0), streaming active, manual spawn")</ProtectedString>
+print("[Caves] World started: terrain chunks around (0,0), streaming active, simple character")</ProtectedString>
 				<bool name="Disabled">false</bool>
 				<Content name="LinkedSource"><null></null></Content>
 				<token name="RunContext">0</token>
@@ -2790,6 +2824,23 @@ function StaminaService.start()
 		onRequest(plr, want)
 	end)
 
+	local function bindCharacter(plr: Player, char: Model)
+		local rec = state[plr]
+		if rec then
+			rec.stamina = MAX_STAMINA
+			rec.sprinting = false
+			rec.lastDrain = os.clock()
+			publish(plr, rec)
+		end
+		local humanoid = char:FindFirstChildOfClass("Humanoid")
+		if not humanoid then
+			humanoid = char:WaitForChild("Humanoid", 5)
+		end
+		if humanoid then
+			humanoid.WalkSpeed = WALK_SPEED
+		end
+	end
+
 	local function onPlayer(plr: Player)
 		state[plr] = {
 			stamina = MAX_STAMINA,
@@ -2802,22 +2853,23 @@ function StaminaService.start()
 		plr:SetAttribute("StaminaMax", MAX_STAMINA)
 		plr:SetAttribute("Stamina", MAX_STAMINA)
 		plr:SetAttribute("Sprinting", false)
-		plr.CharacterAdded:Connect(function(char: Model)
-			local rec = state[plr]
-			if rec then
-				rec.stamina = MAX_STAMINA
-				rec.sprinting = false
-				rec.lastDrain = os.clock()
-				publish(plr, rec)
+
+		-- SimpleCharacter выставляется через Player.Character, поэтому слушаем
+		-- и CharacterAdded, и изменение свойства Character (дедуп по ссылке).
+		local bound = nil
+		local function bind(char: Model?)
+			if not char or char == bound then
+				return
 			end
-			local humanoid = char:WaitForChild("Humanoid", 5)
-			if humanoid then
-				humanoid.WalkSpeed = WALK_SPEED
-			end
+			bound = char
+			bindCharacter(plr, char)
+		end
+		plr.CharacterAdded:Connect(bind)
+		plr:GetPropertyChangedSignal("Character"):Connect(function()
+			bind(plr.Character)
 		end)
-		local humanoid = getHumanoid(plr)
-		if humanoid then
-			humanoid.WalkSpeed = WALK_SPEED
+		if plr.Character then
+			bind(plr.Character)
 		end
 	end
 
@@ -2848,6 +2900,112 @@ return StaminaService</ProtectedString>
 				<int64 name="SourceAssetId">-1</int64>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000501</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000007">
+			<Properties>
+				<ProtectedString name="Source">-- SimpleCharacter | упрощённый низкий риг + первое лицо (Фаза 1)
+-- Модель: HumanoidRootPart (невидимый) + Torso (коллизии) + Head-шар (камера).
+-- Суставы: RootJoint (HRP -&gt; Torso), Neck (Torso -&gt; Head), RigType R6.
+-- Высота ~3.6 studs (дефолтный аватар ~5.4) — проходит низкие проходы.
+
+local SimpleCharacter = {}
+
+local BODY_COLOR = Color3.fromRGB(24, 24, 28)
+local HEAD_COLOR = Color3.fromRGB(42, 42, 48)
+local WALK_SPEED = 16
+local JUMP_HEIGHT = 5
+local HIP_HEIGHT = 1
+
+local ROOT_SIZE = Vector3.new(2, 2, 1)
+local TORSO_SIZE = Vector3.new(1.8, 2.4, 1.2)
+local HEAD_SIZE = Vector3.new(1.2, 1.2, 1.2)
+local TORSO_OFFSET = CFrame.new(0, -0.3, 0) -- центр Torso относительно HRP
+local HEAD_OFFSET = CFrame.new(0, 1.8, 0) -- центр Head относительно Torso
+
+-- Высота центра HumanoidRootPart над полом: HipHeight + половина высоты корня.
+function SimpleCharacter.spawnOffset(): number
+	return HIP_HEIGHT + ROOT_SIZE.Y / 2
+end
+
+function SimpleCharacter.create(plr: Player): Model
+	local char = Instance.new("Model")
+	char.Name = plr.Name
+
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = ROOT_SIZE
+	root.Transparency = 1
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.Parent = char
+
+	local torso = Instance.new("Part")
+	torso.Name = "Torso"
+	torso.Size = TORSO_SIZE
+	torso.Color = BODY_COLOR
+	torso.Material = Enum.Material.SmoothPlastic
+	torso.CanCollide = true
+	torso.Parent = char
+
+	local head = Instance.new("Part")
+	head.Name = "Head"
+	head.Shape = Enum.PartType.Ball
+	head.Size = HEAD_SIZE
+	head.Color = HEAD_COLOR
+	head.Material = Enum.Material.SmoothPlastic
+	head.CanCollide = false
+	head.Parent = char
+
+	local rootJoint = Instance.new("Motor6D")
+	rootJoint.Name = "RootJoint"
+	rootJoint.Part0 = root
+	rootJoint.Part1 = torso
+	rootJoint.C0 = TORSO_OFFSET
+	rootJoint.Parent = root
+
+	local neck = Instance.new("Motor6D")
+	neck.Name = "Neck"
+	neck.Part0 = torso
+	neck.Part1 = head
+	neck.C0 = HEAD_OFFSET
+	neck.Parent = torso
+
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R6
+	humanoid.WalkSpeed = WALK_SPEED
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = JUMP_HEIGHT
+	humanoid.HipHeight = HIP_HEIGHT
+	humanoid.BreakJointsOnDeath = false
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.Parent = char
+
+	local animator = Instance.new("Animator")
+	animator.Parent = humanoid
+
+	char.PrimaryPart = root
+
+	root.CFrame = CFrame.new(0, 0, 0)
+	torso.CFrame = root.CFrame * TORSO_OFFSET
+	head.CFrame = torso.CFrame * HEAD_OFFSET
+
+	return char
+end
+
+return SimpleCharacter</ProtectedString>
+				<string name="ScriptGuid">{B7E4A2C1-5D3F-4E6A-9B8C-1D2E3F4A5B6C}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">SimpleCharacter</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000503</UniqueId>
 			</Properties>
 		</Item>
 	</Item>
