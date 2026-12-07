@@ -1211,6 +1211,13 @@ local function bindCharacter(char: Model)
 	if head and head:IsA("BasePart") then
 		head.LocalTransparencyModifier = 1
 	end
+	
+	-- own parts must not shadow the local flashlight
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.CastShadow = false
+		end
+	end
 end
 
 local function tryBind(char: Model?)
@@ -1294,28 +1301,69 @@ local VIEW_PARTS = { "Right Arm", "Handle" }
 local ARM_LENGTH = 0.9
 local SHOULDER_LOCAL = Vector3.new(0.72, 0.85, -0.35)
 
+-- Локальный свет у камеры: серверный SpotLight в Handle гаснет, когда эмиттер
+-- (конец фонаря) упирается в стену или пол. Для владельца светим от камеры.
+local emitter = Instance.new("Part")
+emitter.Name = "LocalFlashlightEmitter"
+emitter.Size = Vector3.new(0.2, 0.2, 0.2)
+emitter.Transparency = 1
+emitter.Anchored = true
+emitter.CanCollide = false
+emitter.CanQuery = false
+emitter.CanTouch = false
+emitter.CastShadow = false
+emitter.Parent = workspace
+
+local localLight = Instance.new("SpotLight")
+localLight.Name = "LocalFlashlightLight"
+localLight.Face = Enum.NormalId.Front
+localLight.Range = 40
+localLight.Angle = 90
+localLight.Brightness = 3
+localLight.Shadows = true
+localLight.Color = Color3.fromRGB(255, 255, 255)
+localLight.Enabled = false
+localLight.Parent = emitter
+
+local function flashlightActive(): boolean
+	local battery = player:GetAttribute("Battery")
+	return player:GetAttribute("FlashlightOn") == true and typeof(battery) == "number" and battery > 0
+end
+
 RunService.RenderStepped:Connect(function()
 	local char = boundChar
-	if not char or not char.Parent then
-		return
+	local camera = workspace.CurrentCamera
+
+	-- рука с фонарём целится туда же, куда смотрит камера (D009)
+	if char and char.Parent and camera then
+		local torso = char:FindFirstChild("Torso")
+		local shoulder = torso and torso:FindFirstChild("Right Shoulder")
+		if torso and shoulder then
+			local torsoCF = torso.CFrame
+			local shoulderPos = torsoCF * SHOULDER_LOCAL
+			local camCF = camera.CFrame
+			local centerPos = shoulderPos + camCF.LookVector * (ARM_LENGTH / 2)
+			local desired = CFrame.fromMatrix(centerPos, camCF.RightVector, camCF.UpVector)
+			shoulder.C0 = torsoCF:Inverse() * desired
+		end
 	end
 
-	-- Рука с фонарём целится туда же, куда смотрит камера (D009):
-	-- луч SpotLight (Face = Front, -Z) совпадает с LookVector камеры.
-	local torso = char:FindFirstChild("Torso")
-	local shoulder = torso and torso:FindFirstChild("Right Shoulder")
-	local camera = workspace.CurrentCamera
-	if torso and shoulder and camera then
-		local torsoCF = torso.CFrame
-		local shoulderPos = torsoCF * SHOULDER_LOCAL
-		local camCF = camera.CFrame
-		local centerPos = shoulderPos + camCF.LookVector * (ARM_LENGTH / 2)
-		local desired = CFrame.fromMatrix(centerPos, camCF.RightVector, camCF.UpVector)
-		shoulder.C0 = torsoCF:Inverse() * desired
+	-- локальный свет идёт от камеры и не застревает в стенах/полу (D012)
+	if camera then
+		emitter.CFrame = camera.CFrame
+		localLight.Enabled = flashlightActive()
+	end
+
+	-- серверный свет в руке у владельца отключаем, чтобы не было двойного луча
+	if char and char.Parent then
+		local replicated = char:FindFirstChild("FlashlightLight", true)
+		if replicated and replicated:IsA("SpotLight") then
+			replicated.Enabled = false
+		end
 	end
 
 	for _, name in ipairs(VIEW_PARTS) do
-		local part = char:FindFirstChild(name, true)
+		local part = char and char:FindFirstChild(name, true)
 		if part and part:IsA("BasePart") then
 			part.LocalTransparencyModifier = 0
 		end
