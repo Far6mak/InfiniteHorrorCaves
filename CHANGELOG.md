@@ -18,6 +18,7 @@
   - `SurvivalHud` (StarterPlayerScripts): HUD слева сверху — красная полоса здоровья (`Humanoid.Health`) и тёмно-зелёная выносливость под ней, значения числом; бег на LeftShift/RightShift.
 - `Main`: запускает `StaminaService` после bootstrap чанков и старта стриминга.
 - Персонаж (Фаза 1): `SimpleCharacter` — низкий риг (невидимый HRP + Torso 1.8×2.4×1.2 + Head-шар 1.2), R6-суставы, высота ≈3.6 studs; ручной спавн в `Main` через `Player.Character`, network ownership игроку, респавн через `Players.RespawnTime`; камера `LockFirstPerson` (`StarterPlayer.CameraMode` + `Player.CameraMode`). HUD и `StaminaService` перепривязываются по изменению `Player.Character`.
+- Фонарь (Фаза 1): `SimpleCharacter` — короткая правая рука + фонарь (корпус, голова, неоновая линза, `SpotLight` Range 45/Angle 65 с тенями); `FlashlightService` — батарея 360 с (6 минут), замена по R из стартового запаса 3, вкл/выкл по F; атрибуты `Battery`/`Batteries`/`FlashlightOn`; HUD — маленькая белая полоса заряда под выносливостью и счётчик `×N`; в первом лице рука/фонарь принудительно видимы.
 
 ### Decisions
 - D003 принято (владелец): мультиплеер — кооп, общий мир, сервер 1–4 игрока.

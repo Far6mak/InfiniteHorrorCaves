@@ -1018,13 +1018,15 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			</Properties>
 			<Item class="LocalScript" referent="RBX57A10000000000000000000000000006">
 				<Properties>
-					<ProtectedString name="Source">-- SurvivalHud | HUD выживания (Фаза 1: здоровье и выносливость)
--- Слева сверху: здоровье (красная полоса), под ним выносливость (тёмно-зелёная).
--- Бег: LeftShift / RightShift -&gt; Remotes/SetSprinting (решает сервер).
+					<ProtectedString name="Source">-- SurvivalHud | HUD выживания (Фаза 1: здоровье, выносливость, батарея фонаря)
+-- Слева сверху: здоровье (красное), выносливость (тёмно-зелёная),
+-- маленькая белая полоса заряда батареи под ними.
+-- Бег: LeftShift/RightShift. Фонарь: F. Замена батареи: R.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 
@@ -1033,6 +1035,9 @@ local STAMINA_COLOR = Color3.fromRGB(0, 105, 55)
 local BAR_WIDTH = 280
 local BAR_HEIGHT = 30
 local BAR_GAP = 8
+local BATTERY_WIDTH = 180
+local BATTERY_HEIGHT = 8
+local BATTERY_Y = BAR_HEIGHT * 2 + BAR_GAP + 6
 
 local function createBar(parent: Instance, y: number, color: Color3, caption: string)
 	local bg = Instance.new("Frame")
@@ -1093,12 +1098,55 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.Position = UDim2.fromOffset(24, 24)
-panel.Size = UDim2.fromOffset(BAR_WIDTH, BAR_HEIGHT * 2 + BAR_GAP)
+panel.Size = UDim2.fromOffset(BAR_WIDTH, BATTERY_Y + BATTERY_HEIGHT)
 panel.BackgroundTransparency = 1
 panel.Parent = gui
 
 local healthFill, healthLabel = createBar(panel, 0, HEALTH_COLOR, "ЗДОРОВЬЕ")
 local staminaFill, staminaLabel = createBar(panel, BAR_HEIGHT + BAR_GAP, STAMINA_COLOR, "ВЫНОСЛИВОСТЬ")
+
+-- маленький белый индикатор батареи фонаря под выносливостью
+local batteryBg = Instance.new("Frame")
+batteryBg.Name = "BatteryBar"
+batteryBg.Position = UDim2.fromOffset(0, BATTERY_Y)
+batteryBg.Size = UDim2.fromOffset(BATTERY_WIDTH, BATTERY_HEIGHT)
+batteryBg.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+batteryBg.BackgroundTransparency = 0.15
+batteryBg.BorderSizePixel = 0
+batteryBg.Parent = panel
+
+local batteryCorner = Instance.new("UICorner")
+batteryCorner.CornerRadius = UDim.new(0, 4)
+batteryCorner.Parent = batteryBg
+
+local batteryStroke = Instance.new("UIStroke")
+batteryStroke.Color = Color3.fromRGB(0, 0, 0)
+batteryStroke.Thickness = 1
+batteryStroke.Transparency = 0.25
+batteryStroke.Parent = batteryBg
+
+local batteryFill = Instance.new("Frame")
+batteryFill.Name = "Fill"
+batteryFill.Size = UDim2.fromScale(1, 1)
+batteryFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+batteryFill.BorderSizePixel = 0
+batteryFill.Parent = batteryBg
+
+local batteryFillCorner = Instance.new("UICorner")
+batteryFillCorner.CornerRadius = UDim.new(0, 4)
+batteryFillCorner.Parent = batteryFill
+
+local batteryLabel = Instance.new("TextLabel")
+batteryLabel.Name = "Spare"
+batteryLabel.Position = UDim2.fromOffset(BATTERY_WIDTH + 8, BATTERY_Y - 4)
+batteryLabel.Size = UDim2.fromOffset(60, 16)
+batteryLabel.BackgroundTransparency = 1
+batteryLabel.Font = Enum.Font.GothamBold
+batteryLabel.TextSize = 12
+batteryLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+batteryLabel.TextXAlignment = Enum.TextXAlignment.Left
+batteryLabel.Text = "×0"
+batteryLabel.Parent = panel
 
 local humanoid = nil
 
@@ -1126,6 +1174,21 @@ local function refreshStamina()
 		stamina = maxStamina
 	end
 	setBar(staminaFill, staminaLabel, "ВЫНОСЛИВОСТЬ", stamina / maxStamina, string.format("%d", math.ceil(stamina)))
+end
+
+local function refreshBattery()
+	local fraction = player:GetAttribute("Battery")
+	if typeof(fraction) ~= "number" then
+		fraction = 1
+	end
+	batteryFill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+	local isOn = player:GetAttribute("FlashlightOn") == true
+	batteryFill.BackgroundTransparency = isOn and 0 or 0.55
+	local spare = player:GetAttribute("Batteries")
+	if typeof(spare) ~= "number" then
+		spare = 0
+	end
+	batteryLabel.Text = "×" .. spare
 end
 
 local boundChar = nil
@@ -1168,12 +1231,18 @@ end
 
 player:GetAttributeChangedSignal("Stamina"):Connect(refreshStamina)
 player:GetAttributeChangedSignal("StaminaMax"):Connect(refreshStamina)
+player:GetAttributeChangedSignal("Battery"):Connect(refreshBattery)
+player:GetAttributeChangedSignal("Batteries"):Connect(refreshBattery)
+player:GetAttributeChangedSignal("FlashlightOn"):Connect(refreshBattery)
 refreshStamina()
+refreshBattery()
 
--- Бег: LeftShift / RightShift
+-- Бег, фонарь, замена батареи
 local sprintHeld = false
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
 local setSprinting = remotes and remotes:WaitForChild("SetSprinting", 10)
+local toggleFlashlight = remotes and remotes:WaitForChild("ToggleFlashlight", 10)
+local replaceBattery = remotes and remotes:WaitForChild("ReplaceBattery", 10)
 
 local function sendSprint(want: boolean)
 	if want == sprintHeld then
@@ -1189,8 +1258,17 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 	if gameProcessed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+	local key = input.KeyCode
+	if key == Enum.KeyCode.LeftShift or key == Enum.KeyCode.RightShift then
 		sendSprint(true)
+	elseif key == Enum.KeyCode.F then
+		if toggleFlashlight then
+			toggleFlashlight:FireServer()
+		end
+	elseif key == Enum.KeyCode.R then
+		if replaceBattery then
+			replaceBattery:FireServer()
+		end
 	end
 end)
 
@@ -1208,6 +1286,21 @@ end)
 player:GetAttributeChangedSignal("Sprinting"):Connect(function()
 	if player:GetAttribute("Sprinting") == false then
 		sprintHeld = false
+	end
+end)
+
+-- В первом лице движок скрывает близкие части: руку и фонарь оставляем видимыми.
+local VIEW_PARTS = { "Right Arm", "Flashlight", "FlashlightHead", "FlashlightLens" }
+RunService.RenderStepped:Connect(function()
+	local char = boundChar
+	if not char or not char.Parent then
+		return
+	end
+	for _, name in ipairs(VIEW_PARTS) do
+		local part = char:FindFirstChild(name, true)
+		if part and part:IsA("BasePart") then
+			part.LocalTransparencyModifier = 0
+		end
 	end
 end)</ProtectedString>
 					<bool name="Disabled">false</bool>
@@ -2405,6 +2498,7 @@ local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
 local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
 local StaminaService = require(script.Parent:WaitForChild("StaminaService"))
+local FlashlightService = require(script.Parent:WaitForChild("FlashlightService"))
 local SimpleCharacter = require(script.Parent:WaitForChild("SimpleCharacter"))
 
 -- Персонажей создаём вручную (SimpleCharacter), автоспавн Roblox не используем.
@@ -2421,6 +2515,7 @@ ChunkManager.ensureChunk(0, 0)
 ChunkManager.start()
 ChunkManager.prefetch(0, 0, CaveConfig.BootstrapRadius)
 StaminaService.start()
+FlashlightService.start()
 
 local CELL = CaveConfig.CellSize
 local anchor = CaveGenerator.anchorPosition(0, 0)
@@ -2904,10 +2999,10 @@ return StaminaService</ProtectedString>
 		</Item>
 		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000007">
 			<Properties>
-				<ProtectedString name="Source">-- SimpleCharacter | упрощённый низкий риг + первое лицо (Фаза 1)
--- Модель: HumanoidRootPart (невидимый) + Torso (коллизии) + Head-шар (камера).
--- Суставы: RootJoint (HRP -&gt; Torso), Neck (Torso -&gt; Head), RigType R6.
--- Высота ~3.6 studs (дефолтный аватар ~5.4) — проходит низкие проходы.
+				<ProtectedString name="Source">-- SimpleCharacter | упрощённый низкий риг + первое лицо + фонарь в руке (Фаза 1)
+-- Модель: HumanoidRootPart (невидимый) + Torso (коллизии) + Head-шар (камера)
+-- + короткая правая рука с фонарём (корпус, голова, линза, SpotLight).
+-- Суставы: RootJoint (HRP -&gt; Torso), Neck (Torso -&gt; Head), Right Shoulder (Torso -&gt; Arm), R6.
 
 local SimpleCharacter = {}
 
@@ -2920,12 +3015,28 @@ local HIP_HEIGHT = 1
 local ROOT_SIZE = Vector3.new(2, 2, 1)
 local TORSO_SIZE = Vector3.new(1.8, 2.4, 1.2)
 local HEAD_SIZE = Vector3.new(1.2, 1.2, 1.2)
+local ARM_SIZE = Vector3.new(0.4, 0.4, 0.9)
 local TORSO_OFFSET = CFrame.new(0, -0.3, 0) -- центр Torso относительно HRP
 local HEAD_OFFSET = CFrame.new(0, 1.8, 0) -- центр Head относительно Torso
+local SHOULDER_OFFSET = CFrame.new(0.72, 0.85, -0.35) * CFrame.Angles(math.rad(6), 0, 0)
 
 -- Высота центра HumanoidRootPart над полом: HipHeight + половина высоты корня.
 function SimpleCharacter.spawnOffset(): number
 	return HIP_HEIGHT + ROOT_SIZE.Y / 2
+end
+
+local function makePart(name: string, size: Vector3, color: Color3, material: Enum.Material, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Color = color
+	part.Material = material
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Massless = true
+	part.Parent = parent
+	return part
 end
 
 function SimpleCharacter.create(plr: Player): Model
@@ -2958,6 +3069,17 @@ function SimpleCharacter.create(plr: Player): Model
 	head.CanCollide = false
 	head.Parent = char
 
+	local arm = Instance.new("Part")
+	arm.Name = "Right Arm"
+	arm.Size = ARM_SIZE
+	arm.Color = BODY_COLOR
+	arm.Material = Enum.Material.SmoothPlastic
+	arm.CanCollide = false
+	arm.CanQuery = false
+	arm.CanTouch = false
+	arm.Massless = true
+	arm.Parent = char
+
 	local rootJoint = Instance.new("Motor6D")
 	rootJoint.Name = "RootJoint"
 	rootJoint.Part0 = root
@@ -2971,6 +3093,13 @@ function SimpleCharacter.create(plr: Player): Model
 	neck.Part1 = head
 	neck.C0 = HEAD_OFFSET
 	neck.Parent = torso
+
+	local shoulder = Instance.new("Motor6D")
+	shoulder.Name = "Right Shoulder"
+	shoulder.Part0 = torso
+	shoulder.Part1 = arm
+	shoulder.C0 = SHOULDER_OFFSET
+	shoulder.Parent = torso
 
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType = Enum.HumanoidRigType.R6
@@ -2991,6 +3120,35 @@ function SimpleCharacter.create(plr: Player): Model
 	root.CFrame = CFrame.new(0, 0, 0)
 	torso.CFrame = root.CFrame * TORSO_OFFSET
 	head.CFrame = torso.CFrame * HEAD_OFFSET
+	arm.CFrame = torso.CFrame * SHOULDER_OFFSET
+
+	-- фонарь: корпус, голова, линза; всё приварено к руке и не участвует в физике
+	local handle = makePart("Flashlight", Vector3.new(0.22, 0.22, 0.6), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, char)
+	handle.CFrame = arm.CFrame * CFrame.new(0, 0, -0.62)
+
+	local headShell = makePart("FlashlightHead", Vector3.new(0.34, 0.34, 0.26), Color3.fromRGB(45, 45, 50), Enum.Material.Metal, char)
+	headShell.CFrame = arm.CFrame * CFrame.new(0, 0, -0.98)
+
+	local lens = makePart("FlashlightLens", Vector3.new(0.3, 0.3, 0.06), Color3.fromRGB(255, 240, 200), Enum.Material.Neon, char)
+	lens.CFrame = arm.CFrame * CFrame.new(0, 0, -1.13)
+
+	for _, part in ipairs({ handle, headShell, lens }) do
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = arm
+		weld.Part1 = part
+		weld.Parent = part
+	end
+
+	local light = Instance.new("SpotLight")
+	light.Name = "FlashlightLight"
+	light.Face = Enum.NormalId.Front
+	light.Range = 45
+	light.Angle = 65
+	light.Brightness = 3
+	light.Shadows = true
+	light.Color = Color3.fromRGB(255, 240, 205)
+	light.Enabled = false
+	light.Parent = lens
 
 	return char
 end
@@ -3006,6 +3164,221 @@ return SimpleCharacter</ProtectedString>
 				<int64 name="SourceAssetId">-1</int64>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000503</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000008">
+			<Properties>
+				<ProtectedString name="Source">-- FlashlightService | фонарь: батарея на 6 минут, замена, вкл/выкл (Фаза 1)
+-- Сервер — источник истины: заряд, запас батарей, состояние света.
+-- Клиент шлёт только намерения через Remotes/ToggleFlashlight и ReplaceBattery.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local FlashlightService = {}
+
+local BATTERY_SECONDS = 360 -- 6 минут непрерывного света
+local START_SPARE = 3
+local TICK = 0.2
+local PUBLISH_EVERY = 0.5
+
+local state = {}
+local started = false
+local toggleEvent = nil
+local replaceEvent = nil
+
+local function getCharacter(plr: Player)
+	local char = plr.Character
+	if not char then
+		return nil
+	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health &lt;= 0 then
+		return nil
+	end
+	return char
+end
+
+local function getLight(char: Model?)
+	if not char then
+		return nil
+	end
+	local light = char:FindFirstChild("FlashlightLight", true)
+	if light and light:IsA("SpotLight") then
+		return light
+	end
+	return nil
+end
+
+local function publish(plr: Player, rec)
+	plr:SetAttribute("Battery", math.floor(rec.seconds / BATTERY_SECONDS * 1000 + 0.5) / 1000)
+	if rec.publishedOn ~= rec.on then
+		rec.publishedOn = rec.on
+		plr:SetAttribute("FlashlightOn", rec.on)
+	end
+	if rec.publishedSpare ~= rec.spare then
+		rec.publishedSpare = rec.spare
+		plr:SetAttribute("Batteries", rec.spare)
+	end
+end
+
+local function applyLight(plr: Player, rec)
+	local light = getLight(getCharacter(plr))
+	if light then
+		light.Enabled = rec.on and rec.seconds &gt; 0
+	end
+end
+
+local function setOn(plr: Player, rec, value: boolean)
+	rec.on = value and rec.seconds &gt; 0
+	applyLight(plr, rec)
+	publish(plr, rec)
+end
+
+local function toggle(plr: Player)
+	local rec = state[plr]
+	if not rec then
+		return
+	end
+	setOn(plr, rec, not rec.on)
+end
+
+local function replaceBattery(plr: Player)
+	local rec = state[plr]
+	if not rec or rec.spare &lt;= 0 then
+		return
+	end
+	rec.spare -= 1
+	rec.seconds = BATTERY_SECONDS
+	setOn(plr, rec, true)
+	publish(plr, rec)
+end
+
+local function tick()
+	for plr, rec in pairs(state) do
+		if getCharacter(plr) then
+			if rec.on and rec.seconds &gt; 0 then
+				rec.seconds -= TICK
+				if rec.seconds &lt;= 0 then
+					rec.seconds = 0
+					rec.on = false
+					applyLight(plr, rec)
+				end
+			end
+			rec.publishTimer += TICK
+			if rec.publishTimer &gt;= PUBLISH_EVERY then
+				rec.publishTimer = 0
+				publish(plr, rec)
+			end
+		end
+	end
+end
+
+function FlashlightService.start()
+	if started then
+		return
+	end
+	started = true
+
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	toggleEvent = remotes:FindFirstChild("ToggleFlashlight")
+	if not toggleEvent then
+		toggleEvent = Instance.new("RemoteEvent")
+		toggleEvent.Name = "ToggleFlashlight"
+		toggleEvent.Parent = remotes
+	end
+	replaceEvent = remotes:FindFirstChild("ReplaceBattery")
+	if not replaceEvent then
+		replaceEvent = Instance.new("RemoteEvent")
+		replaceEvent.Name = "ReplaceBattery"
+		replaceEvent.Parent = remotes
+	end
+	toggleEvent.OnServerEvent:Connect(function(plr: Player)
+		toggle(plr)
+	end)
+	replaceEvent.OnServerEvent:Connect(function(plr: Player)
+		replaceBattery(plr)
+	end)
+
+	local function bindCharacter(plr: Player, char: Model)
+		local rec = state[plr]
+		if not rec then
+			return
+		end
+		applyLight(plr, rec)
+		local humanoid = char:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.Died:Connect(function()
+				local light = getLight(char)
+				if light then
+					light.Enabled = false
+				end
+			end)
+		end
+	end
+
+	local function onPlayer(plr: Player)
+		state[plr] = {
+			seconds = BATTERY_SECONDS,
+			spare = START_SPARE,
+			on = true,
+			publishTimer = 0,
+			publishedOn = nil,
+			publishedSpare = nil,
+		}
+		plr:SetAttribute("Battery", 1)
+		plr:SetAttribute("Batteries", START_SPARE)
+		plr:SetAttribute("FlashlightOn", true)
+
+		local bound = nil
+		local function bind(char: Model?)
+			if not char or char == bound then
+				return
+			end
+			bound = char
+			bindCharacter(plr, char)
+		end
+		plr.CharacterAdded:Connect(bind)
+		plr:GetPropertyChangedSignal("Character"):Connect(function()
+			bind(plr.Character)
+		end)
+		if plr.Character then
+			bind(plr.Character)
+		end
+	end
+
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		onPlayer(plr)
+	end
+	Players.PlayerRemoving:Connect(function(plr: Player)
+		state[plr] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			tick()
+		end
+	end)
+end
+
+return FlashlightService</ProtectedString>
+				<string name="ScriptGuid">{C8F1D2E3-4A5B-4C6D-8E7F-9A0B1C2D3E4F}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">FlashlightService</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000504</UniqueId>
 			</Properties>
 		</Item>
 	</Item>
