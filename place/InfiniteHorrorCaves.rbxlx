@@ -2065,6 +2065,10 @@ CaveConfig.Shaft = {
 	LadderWidth = 2, -- ширина лестницы (TrussPart)
 	LadderTopRise = 4, -- насколько лестница торчит над полом верхнего уровня
 	LadderBottomGap = 12, -- насколько лестница обрывается над полом нижнего уровня
+	-- Тестовая шахта у спавна: гарантированно в стартовом чанке, всегда в одном месте.
+	SpawnShaft = true,
+	SpawnSide = 4, -- сторона от якоря: 1 = +X, 2 = -X, 3 = +Z, 4 = -Z (перед спавном)
+	SpawnLadderDir = 3, -- сторона колодца для лестницы: 1 = -Z, 2 = +X, 3 = +Z, 4 = -X
 }
 
 -- Chunk streaming (for ChunkManager)
@@ -2554,25 +2558,41 @@ end
 
 -- План шахты в чанке (или nil): локальная клетка алькова + сторона лестницы.
 -- Детерминированно от координат чанка; мировые высоты считаются после сеток.
+local SHAFT_DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+
+local function clampCell(value: number): number
+	return math.clamp(value, 3, S - 4)
+end
+
+local function anchorShaftPlan(cfg)
+	local side = SHAFT_DIRS[math.clamp(cfg.SpawnSide or 1, 1, #SHAFT_DIRS)]
+	return {
+		localX = clampCell(C + side[1] * cfg.AlcoveDistance),
+		localZ = clampCell(C + side[2] * cfg.AlcoveDistance),
+		ladderDir = math.clamp(cfg.SpawnLadderDir or 1, 1, 4),
+	}
+end
+
 function CaveGenerator.shaftPlan(cx: number, cz: number)
 	local cfg = CaveConfig.Shaft
 	if not cfg or not cfg.Enabled then
 		return nil
 	end
 	if cx == 0 and cz == 0 then
-		return nil -- у самого спавна шахту не ставим
+		-- тестовая шахта у спавна: гарантированно, в фиксированную сторону
+		if not cfg.SpawnShaft then
+			return nil
+		end
+		return anchorShaftPlan(cfg)
 	end
 	local rng = Random.new(CaveGenerator.chunkSeed(cx, cz, 1) + 17)
 	if rng:NextNumber() >= cfg.Chance then
 		return nil
 	end
-	local dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
-	local dir = dirs[rng:NextInteger(1, #dirs)]
-	local localX = math.clamp(C + dir[1] * cfg.AlcoveDistance, 3, S - 4)
-	local localZ = math.clamp(C + dir[2] * cfg.AlcoveDistance, 3, S - 4)
+	local dir = SHAFT_DIRS[rng:NextInteger(1, #SHAFT_DIRS)]
 	return {
-		localX = localX,
-		localZ = localZ,
+		localX = clampCell(C + dir[1] * cfg.AlcoveDistance),
+		localZ = clampCell(C + dir[2] * cfg.AlcoveDistance),
 		ladderDir = rng:NextInteger(1, 4),
 	}
 end
@@ -3262,6 +3282,14 @@ function ChunkManager.ensureChunk(cx: number, cz: number)
 	local structure = nil
 	if data.shaft then
 		structure = ShaftBuilder.build(cx, cz, data.shaft)
+		print(string.format(
+			"[Caves] shaft %d,%d at x=%.0f z=%.0f (bottom y=%.0f)",
+			cx,
+			cz,
+			data.shaft.centerX,
+			data.shaft.centerZ,
+			data.shaft.bottomY
+		))
 	end
 	local ms = (os.clock() - t0) * 1000
 	if ms >= SLOW_CHUNK_MS then
