@@ -1696,9 +1696,9 @@ return CaveConfig</ProtectedString>
 		<Item class="ModuleScript" referent="RBXBEEF0000000000000000000000000002">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source">-- CaveGenerator v2 В· РґРµС‚РµСЂРјРёРЅРёСЂРѕРІР°РЅРЅР°СЏ РіРµРЅРµСЂР°С†РёСЏ СЃРµС‚РєРё С‡Р°РЅРєР°
--- РўРѕРїРѕР»РѕРіРёСЏ: СЃРєРІРѕР·РЅС‹Рµ В«РїРѕС‚РѕРєРёВ» (W-E + N-S), РїСЂРѕС…РѕРґС‹ РіСЂР°РЅРёС†, Р·Р°Р»С‹ CA, СЏРєРѕСЂСЊ, flood fill.
--- РЎРµС‚РєР°: g[z][x], true = СЃС‚РµРЅР°.
+				<ProtectedString name="Source">-- CaveGenerator v2 · детерминированная генерация сетки чанка
+-- Топология: сквозные «потоки» (W-E + N-S), проходы границ, залы CA, якорь, flood fill.
+-- Сетка: g[z][x], true = стена.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CaveConfig = require(ReplicatedStorage:WaitForChild("CaveConfig"))
@@ -1777,8 +1777,8 @@ local function carveCell(g, x: number, z: number, w: number)
 	carveRect(g, x - half, z - half, x + math.floor(w / 2), z + math.floor(w / 2))
 end
 
--- Р“РѕСЂР»Рѕ РїСЂРѕС…РѕРґР° РЅР° РіСЂР°РЅРёС†Рµ: 3 РєР»РµС‚РєРё РІРґРѕР»СЊ РіСЂР°РЅРёС†С‹ + 2 РєР»РµС‚РєРё РІРіР»СѓР±СЊ.
--- Р‘РµР· rng - РѕРґРёРЅР°РєРѕРІРѕ СЃ РѕР±РµРёС… СЃС‚РѕСЂРѕРЅ РіСЂР°РЅРёС†С‹.
+-- Горло прохода на границе: 3 клетки вдоль границы + 2 клетки вглубь.
+-- Без rng - одинаково с обеих сторон границы.
 local function carveThroat(g, side: number, t: number)
 	for d = -1, 1 do
 		if side == 0 then
@@ -1797,7 +1797,7 @@ local function carveThroat(g, side: number, t: number)
 	end
 end
 
--- РР·РІРёР»РёСЃС‚С‹Р№ РїРѕС‚РѕРє РѕС‚ (x0,z0) Рє (x1,z1): СЃРµРіРјРµРЅС‚С‹ РїРѕ 3-7 РєР»РµС‚РѕРє РїРѕ РѕСЃРё + РІРёСЂР°Р¶Рё.
+-- Извилистый поток от (x0,z0) к (x1,z1): сегменты по 3-7 клеток по оси + виражи.
 local function carveFlow(g, rng, x0: number, z0: number, x1: number, z1: number)
 	local x, z = x0, z0
 	local w = CaveConfig.PathWidth
@@ -1852,7 +1852,7 @@ local function carveFlow(g, rng, x0: number, z0: number, x1: number, z1: number)
 	end
 end
 
--- РљРѕСЂРѕС‚РєРёР№ РѕС‚РІРѕРґРѕРє РѕС‚ РіРѕСЂР»Р° Рє Р±Р»РёР¶Р°Р№С€РµРјСѓ РѕС‚РєСЂС‹С‚РѕРјСѓ РјРµСЃС‚Сѓ (Р±РµР· Р»Р°Р±РёСЂРёРЅС‚Р°).
+-- Короткий отводок от горла к ближайшему открытому месту (без лабиринта).
 local function carveSpur(g, x: number, z: number, tx: number, tz: number, maxLen: number)
 	local w = 2
 	local len = 0
@@ -1873,7 +1873,7 @@ local function carveSpur(g, x: number, z: number, tx: number, tz: number, maxLen
 	end
 end
 
--- РћСЂРіР°РЅРёС‡РµСЃРєРёР№ Р·Р°Р»: CA РІРЅСѓС‚СЂРё РєРІР°РґСЂР°С‚Р°, РєРѕРїРёСЏ РѕС‚РєСЂС‹С‚С‹С… РєР»РµС‚РѕРє РІ СЃРµС‚РєСѓ.
+-- Органический зал: CA внутри квадрата, копия открытых клеток в сетку.
 local function carveChamber(g, rng, x0: number, z0: number, size: number)
 	local w = size + 1
 	local cells = {}
@@ -2011,7 +2011,7 @@ local function fade(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
--- РџР»Р°РІРЅР°СЏ РІС‹СЃРѕС‚Р° РїРѕС‚РѕР»РєР°: value noise РїРѕ РјРёСЂРѕРІС‹Рј РєР»РµС‚РєР°Рј, РєРІР°РЅС‚РѕРІР°РЅРёРµ С€Р°РіРѕРј CeilStep.
+-- Плавная высота потолка: value noise по мировым клеткам, квантование шагом CeilStep.
 function CaveGenerator.ceilingHeightStuds(worldCellX: number, worldCellZ: number): number
 	local P = CaveConfig.NoiseWavelength
 	local fx, fz = worldCellX / P, worldCellZ / P
@@ -2270,10 +2270,10 @@ print("[Caves] World started: terrain chunks around (0,0), streaming active, man
 		</Item>
 		<Item class="ModuleScript" referent="RBXC0FE0000000000000000000000000004">
 			<Properties>
-				<ProtectedString name="Source">-- ChunkManager Р’В· РЎРѓРЎвЂљРЎР‚Р С‘Р СР С‘Р Р…Р С– РЎвЂЎР В°Р Р…Р С”Р С•Р Р† Р Р†Р С•Р С”РЎР‚РЎС“Р С– Р С‘Р С–РЎР‚Р С•Р С”Р С•Р Р† (Р В¤Р В°Р В·Р В° 1, Р В·Р В°Р Т‘Р В°РЎвЂЎР В° 2)
--- Р В Р ВµР ВµРЎРѓРЎвЂљРЎР‚ РЎвЂЎР В°Р Р…Р С”Р С•Р Р†: Р Т‘Р С•Р С–РЎР‚РЎС“Р В·Р С”Р В° Р Р† РЎР‚Р В°Р Т‘Р С‘РЎС“РЎРѓР Вµ ViewRadius Р Р†Р С•Р С”РЎР‚РЎС“Р С– Р С”Р В°Р В¶Р Т‘Р С•Р С–Р С• Р С‘Р С–РЎР‚Р С•Р С”Р В°,
--- Р Р†РЎвЂ№Р С–РЎР‚РЎС“Р В·Р С”Р В° Р В·Р В° UnloadRadius Р С•РЎвЂљ Р вЂ™Р РЋР вЂўР Тђ Р С‘Р С–РЎР‚Р С•Р С”Р С•Р Р† РЎРѓРЎР‚Р В°Р В·РЎС“ (Р С”Р С•Р С•Р С— 1-4, D003).
--- Р вЂњР ВµР Р…Р ВµРЎР‚Р В°РЎвЂ Р С‘РЎРЏ Р Т‘Р ВµРЎвЂљР ВµРЎР‚Р СР С‘Р Р…Р С‘РЎР‚Р С•Р Р†Р В°Р Р…Р Р…Р В°РЎРЏ: Р Р†РЎвЂ№Р С–РЎР‚РЎС“Р В¶Р ВµР Р…Р Р…РЎвЂ№Р в„– РЎвЂЎР В°Р Р…Р С” Р Р†Р С•РЎРѓРЎРѓРЎвЂљР В°Р Р…Р В°Р Р†Р В»Р С‘Р Р†Р В°Р ВµРЎвЂљРЎРѓРЎРЏ Р В±Р С‘РЎвЂљ-Р Р†-Р В±Р С‘РЎвЂљ.
+				<ProtectedString name="Source">-- ChunkManager · стриминг чанков вокруг игроков (Фаза 1, задача 2)
+-- Реестр чанков: догрузка в радиусе ViewRadius вокруг каждого игрока,
+-- выгрузка за UnloadRadius от ВСЕХ игроков сразу (кооп 1-4, D003).
+-- Генерация детерминированная: выгруженный чанк восстанавливается бит-в-бит.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -2285,8 +2285,8 @@ local TerrainWriter = require(ReplicatedStorage:WaitForChild("TerrainWriter"))
 local CHUNK_STUDS = CaveConfig.ChunkSize * CaveConfig.CellSize
 local VIEW_R = CaveConfig.ViewRadius
 local UNLOAD_R = CaveConfig.UnloadRadius
-local TICK = 0.25 -- Р С—Р ВµРЎР‚Р С‘Р С•Р Т‘ Р С—РЎР‚Р С•Р Р†Р ВµРЎР‚Р С”Р С‘, РЎРѓ
-local MAX_PER_TICK = 2 -- Р СР В°Р С”РЎРѓР С‘Р СРЎС“Р С Р С–Р ВµР Р…Р ВµРЎР‚Р В°РЎвЂ Р С‘Р в„– Р В·Р В° РЎвЂљР С‘Р С” (РЎвЂљРЎР‚Р С•РЎвЂљРЎвЂљР В»Р С‘Р Р…Р С–)
+local TICK = 0.25 -- период проверки, с
+local MAX_PER_TICK = 2 -- максимум генераций за тик (троттлинг)
 
 local ChunkManager = {}
 local loaded = {} -- key "cx,cz" -&gt; {model, cx, cz}
@@ -2316,7 +2316,7 @@ function ChunkManager.unloadChunk(cx: number, cz: number)
 	end
 end
 
--- РЎРѓР С‘Р Р…РЎвЂ¦РЎР‚Р С•Р Р…Р Р…Р В°РЎРЏ Р С—РЎР‚Р ВµР Т‘Р В·Р В°Р С–РЎР‚РЎС“Р В·Р С”Р В° Р С”Р Р†Р В°Р Т‘РЎР‚Р В°РЎвЂљР В° РЎвЂЎР В°Р Р…Р С”Р С•Р Р† Р Р†Р С•Р С”РЎР‚РЎС“Р С– РЎвЂљР С•РЎвЂЎР С”Р С‘ (Р С—РЎР‚Р С‘ РЎРѓРЎвЂљР В°РЎР‚РЎвЂљР Вµ РЎРѓР ВµРЎР‚Р Р†Р ВµРЎР‚Р В°)
+-- синхронная предзагрузка квадрата чанков вокруг точки (при старте сервера)
 function ChunkManager.bootstrap(cx: number, cz: number)
 	for dz = -VIEW_R, VIEW_R do
 		for dx = -VIEW_R, VIEW_R do
@@ -2345,7 +2345,7 @@ local function tick()
 		return
 	end
 
-	-- Р Р†РЎвЂ№Р С–РЎР‚РЎС“Р В·Р С”Р В°: РЎвЂЎР В°Р Р…Р С” Р Т‘Р С•Р В»Р В¶Р ВµР Р… Р В±РЎвЂ№РЎвЂљРЎРЉ Р Т‘Р В°Р В»РЎРЉРЎв‚¬Р Вµ UnloadRadius Р С•РЎвЂљ Р С”Р В°Р В¶Р Т‘Р С•Р С–Р С• Р С‘Р С–РЎР‚Р С•Р С”Р В°
+	-- выгрузка: чанк должен быть дальше UnloadRadius от каждого игрока
 	local unloadLimit = UNLOAD_R * UNLOAD_R
 	for _, rec in pairs(loaded) do
 		local keep = false
@@ -2361,7 +2361,7 @@ local function tick()
 		end
 	end
 
-	-- Р Т‘Р С•Р С–РЎР‚РЎС“Р В·Р С”Р В°: Р В±Р В»Р С‘Р В¶Р В°Р в„–РЎв‚¬Р С‘Р Вµ Р С” Р С‘Р С–РЎР‚Р С•Р С”Р В°Р С Р С•РЎвЂљРЎРѓРЎС“РЎвЂљРЎРѓРЎвЂљР Р†РЎС“РЎР‹РЎвЂ°Р С‘Р Вµ РЎвЂЎР В°Р Р…Р С”Р С‘, Р Р…Р Вµ Р В±Р С•Р В»Р ВµР Вµ MAX_PER_TICK
+	-- догрузка: ближайшие к игрокам отсутствующие чанки, не более MAX_PER_TICK
 	local wanted = {}
 	for _, pc in ipairs(players) do
 		for dz = -VIEW_R, VIEW_R do
@@ -2389,7 +2389,7 @@ local function tick()
 	end
 end
 
--- РЎвЂћР С•Р Р…Р С•Р Р†РЎвЂ№Р в„– РЎвЂ Р С‘Р С”Р В» Р С—РЎР‚Р С•Р Р†Р ВµРЎР‚Р С”Р С‘ (РЎвЂљРЎР‚Р С•РЎвЂљРЎвЂљР В»Р С‘Р Р…Р С– TICK, Р С—РЎР‚Р С‘Р С•РЎР‚Р С‘РЎвЂљР ВµРЎвЂљ Р В±Р В»Р С‘Р В¶Р Р…Р С‘РЎвЂ¦ РЎвЂЎР В°Р Р…Р С”Р С•Р Р†)
+-- фоновый цикл проверки (троттлинг TICK, приоритет ближних чанков)
 function ChunkManager.start()
 	if running then
 		return
