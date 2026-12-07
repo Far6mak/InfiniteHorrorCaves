@@ -1291,11 +1291,29 @@ end)
 
 -- В первом лице движок скрывает близкие части: руку и фонарь оставляем видимыми.
 local VIEW_PARTS = { "Right Arm", "Flashlight", "FlashlightHead", "FlashlightLens" }
+local ARM_LENGTH = 0.9
+local SHOULDER_LOCAL = Vector3.new(0.72, 0.85, -0.35)
+
 RunService.RenderStepped:Connect(function()
 	local char = boundChar
 	if not char or not char.Parent then
 		return
 	end
+
+	-- Рука с фонарём целится туда же, куда смотрит камера (D009):
+	-- луч SpotLight (Face = Front, -Z) совпадает с LookVector камеры.
+	local torso = char:FindFirstChild("Torso")
+	local shoulder = torso and torso:FindFirstChild("Right Shoulder")
+	local camera = workspace.CurrentCamera
+	if torso and shoulder and camera then
+		local torsoCF = torso.CFrame
+		local shoulderPos = torsoCF * SHOULDER_LOCAL
+		local camCF = camera.CFrame
+		local centerPos = shoulderPos + camCF.LookVector * (ARM_LENGTH / 2)
+		local desired = CFrame.fromMatrix(centerPos, camCF.RightVector, camCF.UpVector)
+		shoulder.C0 = torsoCF:Inverse() * desired
+	end
+
 	for _, name in ipairs(VIEW_PARTS) do
 		local part = char:FindFirstChild(name, true)
 		if part and part:IsA("BasePart") then
