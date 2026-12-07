@@ -23,6 +23,7 @@
 
 ### Changed
 - Производительность bootstrap: `Main` больше не грузит 5×5 чанков синхронно — якорный чанк сразу, остальные через `ChunkManager.prefetch` (очередь, `ChunksPerTick` = 2, `BootstrapRadius` = 2). Добавлен замер `writeChunk` с логом чанков медленнее 25 мс.
+- Освещение: `Lighting.Technology` = Future, тёмная атмосфера (Ambient 0.04/0.04/0.05, Brightness 0.7, TimeOfDay 00:00, FogEnd 150, EnvironmentDiffuseScale 0.3 / Specular 0.15) и плотная тёмная `Atmosphere` (Density 0.55); пещеры больше не выглядят как дневной карьер.
 - Спавн персонажа в `Main` теперь ручной: `Players.CharacterAutoLoads = false` (и в скрипте, и в свойстве сервиса Players); `LoadCharacter()` вызывается после bootstrap-а террейна, модель ставится `PivotTo` в якорь чанка (0,0) на высоту пола. После смерти персонаж пересоздаётся через `Players.RespawnTime` (3 с). Якорная клетка считается через `CaveConfig.CellSize` вместо магической `4`.
 - Политика хранения (решение D001): в GitHub загружаются только `.rbxlx`-файлы плейсов + документация; `.gitignore` больше не игнорирует `.rbxlx`; каталог `src/` (отдельные `.luau`) удалён как несоответствующий политике.
 - `.gitignore`: игнор lock-файлов Roblox Studio (`*.lock`).
