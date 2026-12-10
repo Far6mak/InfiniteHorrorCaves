@@ -1383,6 +1383,23 @@ RunService.RenderStepped:Connect(function()
 			part.LocalTransparencyModifier = 0
 		end
 	end
+end)
+
+-- Ползок: камера привязывается к голове (после штатного обновления камеры).
+-- В стойке ничего не трогаем — работает штатная камера первого лица.
+RunService:BindToRenderStep("CrawlCamera", Enum.RenderPriority.Camera.Value + 1, function()
+	if player:GetAttribute("Crawling") ~= true then
+		return
+	end
+	if player.CameraMode ~= Enum.CameraMode.LockFirstPerson then
+		return
+	end
+	local char = boundChar
+	local head = char and char:FindFirstChild("Head")
+	local camera = workspace.CurrentCamera
+	if head and head:IsA("BasePart") and camera then
+		camera.CFrame = CFrame.new(head.Position) * (camera.CFrame - camera.CFrame.Position)
+	end
 end)]]></ProtectedString>
 					<bool name="Disabled">false</bool>
 					<Content name="LinkedSource"><null></null></Content>

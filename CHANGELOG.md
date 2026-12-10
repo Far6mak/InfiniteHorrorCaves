@@ -6,7 +6,7 @@
 ## [Unreleased]
 
 ### Added
-- Ползание (Z, удержание): новый `CrawlService` (ServerScriptService) + ввод в `SurvivalHud` — лежачая поза (HipHeight 0.2, корпус горизонтально, голова впереди, скорость 4, прыжок 0), проверка просвета `Blockcast` на сервере, авто-вставание после отпускания Z в узком месте; `Remotes/SetCrawling`, атрибут `Crawling`; `StaminaService` не даёт бежать в ползке.
+- Ползание (Z, удержание): новый `CrawlService` (ServerScriptService) + ввод в `SurvivalHud` — лежачая поза (HipHeight 0.2, корпус горизонтально, голова впереди, скорость 4, прыжок 0), проверка просвета `Blockcast` на сервере, авто-вставание после отпускания Z в узком месте; `Remotes/SetCrawling`, атрибут `Crawling`; `StaminaService` не даёт бежать в ползке. Камера в ползке привязана к позиции головы (`BindToRenderStep` после штатной камеры).
 
 - Инициализация репозитория: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `.gitignore`.
 - Игровая документация: концепция Infinite Horror: Caves (см. `docs/GDD.md`).
