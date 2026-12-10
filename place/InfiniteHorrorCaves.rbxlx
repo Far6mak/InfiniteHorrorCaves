@@ -967,7 +967,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			<token name="AvatarJointUpgrade_SerializedRollout">2</token>
 			<float name="CameraMaxZoomDistance">128</float>
 			<float name="CameraMinZoomDistance">0.5</float>
-			<token name="CameraMode">1</token>
+			<token name="CameraMode">0</token>
 			<bool name="CharacterBreakJointsOnDeath">false</bool>
 			<float name="CharacterJumpHeight">7.19999981</float>
 			<float name="CharacterJumpPower">50</float>
@@ -1206,12 +1206,6 @@ local function bindCharacter(char: Model)
 	humanoid.HealthChanged:Connect(refreshHealth)
 	humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(refreshHealth)
 
-	-- в первом лице своя голова не должна закрывать камеру
-	local head = char:FindFirstChild("Head")
-	if head and head:IsA("BasePart") then
-		head.LocalTransparencyModifier = 1
-	end
-
 	-- own parts must not shadow the local flashlight
 	for _, part in ipairs(char:GetDescendants()) do
 		if part:IsA("BasePart") then
@@ -1344,6 +1338,12 @@ end
 RunService.RenderStepped:Connect(function()
 	local char = boundChar
 	local camera = workspace.CurrentCamera
+	local head = char and char:FindFirstChild("Head")
+	if camera and head and head:IsA("BasePart") then
+		-- в первом лице своя голова не должна закрывать камеру (в третьем — видна)
+		local firstPerson = (camera.CFrame.Position - head.Position).Magnitude < 1.5
+		head.LocalTransparencyModifier = firstPerson and 1 or 0
+	end
 
 	-- рука с фонарём целится туда же, куда смотрит камера (D009)
 	if char and char.Parent and camera then
@@ -1392,13 +1392,13 @@ local CRAWL_CAM_SMOOTH = 14 -- скорость сглаживания, 1/с
 local crawlCamPos = nil
 RunService:BindToRenderStep("CrawlCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local camera = workspace.CurrentCamera
-	if not camera or player:GetAttribute("Crawling") ~= true or player.CameraMode ~= Enum.CameraMode.LockFirstPerson then
+	if not camera or player:GetAttribute("Crawling") ~= true then
 		crawlCamPos = nil
 		return
 	end
 	local char = boundChar
 	local head = char and char:FindFirstChild("Head")
-	if not head or not head:IsA("BasePart") then
+	if not head or not head:IsA("BasePart") or (camera.CFrame.Position - head.Position).Magnitude > 2 then
 		crawlCamPos = nil
 		return
 	end
@@ -3233,7 +3233,7 @@ local function spawnCharacter(plr: Player)
 	char:PivotTo(CFrame.new(spawnPos))
 	plr.Character = char
 	pcall(function()
-		plr.CameraMode = Enum.CameraMode.LockFirstPerson
+		plr.CameraMode = Enum.CameraMode.Classic
 	end)
 	local root = char.PrimaryPart
 	if root then
