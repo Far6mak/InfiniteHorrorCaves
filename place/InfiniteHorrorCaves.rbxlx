@@ -2624,7 +2624,7 @@ function CaveGenerator.finishShaft(shaft, cx: number, cz: number)
 	shaft.centerZ = (cellZ + 0.5) * cellSize
 	shaft.radius = cfg.Radius
 	-- верх — максимальный пол L1 под отверстием, низ — минимальный пол L2
-	shaft.topY = floorExtreme(1, cellX, cellZ, radiusCells, true) + 1
+	shaft.topY = math.ceil((floorExtreme(1, cellX, cellZ, radiusCells, true) + 1) / cellSize) * cellSize
 	shaft.bottomY = floorExtreme(2, cellX, cellZ, radiusCells, false)
 	shaft.ceilY = ceilingExtreme(2, cellX, cellZ, radiusCells)
 	return shaft
