@@ -45,8 +45,8 @@
 Кооп, общий мир. Сервер 1-4 игроков, все в одной системе пещер, могут расходиться. Социальность, Сложнее генерация/баланс, нагрузка на перфоманс 
 
 ### 2.4 Персонаж игрока (реализовано)
-- Упрощённый низкий риг `SimpleCharacter` (ServerScriptService): невидимый `HumanoidRootPart`, `Torso` (коллизии), `Head`-шар; `RigType = R6`, `Motor6D` «RootJoint»/«Neck»; высота ≈3.6 studs (дефолтный аватар ≈5.4) — проходит низкие проходы.
-- Спавн ручной: `Players.CharacterAutoLoads = false`, модель создаётся сервером и назначается в `Player.Character`; network ownership у игрока; респавн через `Players.RespawnTime`.
+- Дефолтный аватар Roblox в риге **R6** (`AvatarSettings.AvatarType = R6`): стандартная модель, анимации и внешний вид игрока.
+- Спавн ручной: `Players.CharacterAutoLoads = false`, `Player:LoadCharacter()` при входе/респавне и телепорт в якорную точку чанка; респавн через `Players.RespawnTime`. Фонарь (`FlashlightModel/Handle`) приваривается к `Right Arm`.
 - Камера: обычный режим Roblox (`Classic`, колесо мыши регулирует дистанцию вплоть до первого лица); HUD и `StaminaService` перепривязываются по изменению `Player.Character`.
 
 ## 3. Мир и генерация

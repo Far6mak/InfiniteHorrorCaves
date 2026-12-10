@@ -969,7 +969,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 			<float name="CameraMinZoomDistance">0.5</float>
 			<token name="CameraMode">0</token>
 			<bool name="CharacterBreakJointsOnDeath">false</bool>
-			<float name="CharacterJumpHeight">7.19999981</float>
+			<float name="CharacterJumpHeight">5</float>
 			<float name="CharacterJumpPower">50</float>
 			<float name="CharacterMaxSlopeAngle">89</float>
 			<bool name="CharacterUseJumpPower">false</bool>
@@ -1300,11 +1300,7 @@ player:GetAttributeChangedSignal("Sprinting"):Connect(function()
 	end
 end)
 
--- В первом лице движок скрывает близкие части: руку и фонарь оставляем видимыми.
-local VIEW_PARTS = { "Right Arm", "Handle" }
-local ARM_LENGTH = 0.9
-local SHOULDER_LOCAL = Vector3.new(0.72, 0.85, -0.35)
-local SHOULDER_LOCAL_PRONE = Vector3.new(0.72, -0.2, -1.1) -- лёжа: вперёд и вниз в локальных осях корпуса
+-- В первом лице фонарь в руке скрываем: свет идёт от камеры (D012).
 
 -- Локальный свет у камеры: серверный SpotLight в Handle гаснет, когда эмиттер
 -- (конец фонаря) упирается в стену или пол. Для владельца светим от камеры.
@@ -1339,28 +1335,9 @@ RunService.RenderStepped:Connect(function()
 	local char = boundChar
 	local camera = workspace.CurrentCamera
 	local head = char and char:FindFirstChild("Head")
+	local firstPerson = false
 	if camera and head and head:IsA("BasePart") then
-		-- в первом лице своя голова не должна закрывать камеру (в третьем — видна)
-		local firstPerson = (camera.CFrame.Position - head.Position).Magnitude < 1.5
-		head.LocalTransparencyModifier = firstPerson and 1 or 0
-	end
-
-	-- рука с фонарём целится туда же, куда смотрит камера (D009)
-	if char and char.Parent and camera then
-		local torso = char:FindFirstChild("Torso")
-		local shoulder = torso and torso:FindFirstChild("Right Shoulder")
-		if torso and shoulder then
-			local torsoCF = torso.CFrame
-			local shoulderLocal = SHOULDER_LOCAL
-			if player:GetAttribute("Crawling") == true then
-				shoulderLocal = SHOULDER_LOCAL_PRONE
-			end
-			local shoulderPos = torsoCF * shoulderLocal
-			local camCF = camera.CFrame
-			local centerPos = shoulderPos + camCF.LookVector * (ARM_LENGTH / 2)
-			local desired = CFrame.fromMatrix(centerPos, camCF.RightVector, camCF.UpVector)
-			shoulder.C0 = torsoCF:Inverse() * desired
-		end
+		firstPerson = (camera.CFrame.Position - head.Position).Magnitude < 1.5
 	end
 
 	-- локальный свет идёт от камеры и не застревает в стенах/полу (D012)
@@ -1377,11 +1354,9 @@ RunService.RenderStepped:Connect(function()
 		end
 	end
 
-	for _, name in ipairs(VIEW_PARTS) do
-		local part = char and char:FindFirstChild(name, true)
-		if part and part:IsA("BasePart") then
-			part.LocalTransparencyModifier = 0
-		end
+	local handle = char and char:FindFirstChild("Handle", true)
+	if handle and handle:IsA("BasePart") then
+		handle.LocalTransparencyModifier = firstPerson and 1 or 0
 	end
 end)
 
@@ -1681,7 +1656,7 @@ end)]]></ProtectedString>
 		</Properties>
 		<Item class="AvatarRules" referent="RBX098F798FC24D4DB3ACEDDC20382BF2AC">
 			<Properties>
-				<token name="AvatarType">1</token>
+				<token name="AvatarType">0</token>
 				<BinaryString name="AttributesSerialize"></BinaryString>
 				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 				<bool name="DefinesCapabilities">false</bool>
@@ -1816,7 +1791,7 @@ end)]]></ProtectedString>
 			<Item class="AvatarBodyRules" referent="RBX471A611C6BCE4C54B3B5BA22B1E4181A">
 				<Properties>
 					<token name="AppearanceMode">0</token>
-					<token name="AvatarType">1</token>
+					<token name="AvatarType">0</token>
 					<token name="BuildMode">0</token>
 					<int64 name="CustomBodyBundleId">0</int64>
 					<token name="CustomBodyType">0</token>
@@ -3184,8 +3159,8 @@ return TerrainWriter
 		</Properties>
 		<Item class="Script" referent="RBXA1100000000000000000000000000000F">
 			<Properties>
-				<ProtectedString name="Source"><![CDATA[-- Main | server entry point (Phase 1: generator + streaming + simple character)
--- Bootstrap chunk grid around (0,0), start streaming, spawn a low custom rig.
+				<ProtectedString name="Source"><![CDATA[-- Main | server entry point (Phase 1: generator + streaming + default R6 character)
+-- Bootstrap chunk grid around (0,0), start streaming, spawn the default R6 avatar.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -3195,10 +3170,9 @@ local CaveGenerator = require(ReplicatedStorage:WaitForChild("CaveGenerator"))
 local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
 local StaminaService = require(script.Parent:WaitForChild("StaminaService"))
 local FlashlightService = require(script.Parent:WaitForChild("FlashlightService"))
-local SimpleCharacter = require(script.Parent:WaitForChild("SimpleCharacter"))
 local CrawlService = require(script.Parent:WaitForChild("CrawlService"))
 
--- Персонажей создаём вручную (SimpleCharacter), автоспавн Roblox не используем.
+-- Персонажей спавним вручную (дефолтный аватар R6), автоспавн Roblox не используем.
 Players.CharacterAutoLoads = false
 
 -- На всякий случай убираем старую плиту-заготовку: пол — только терреин.
@@ -3220,7 +3194,7 @@ local anchor = CaveGenerator.anchorPosition(0, 0)
 local anchorCellX = math.floor(anchor.X / CELL)
 local anchorCellZ = math.floor(anchor.Z / CELL)
 local floorY = CaveGenerator.floorHeightStuds(1, anchorCellX, anchorCellZ)
-local spawnPos = Vector3.new(anchor.X, floorY + SimpleCharacter.spawnOffset() + 0.2, anchor.Z)
+local spawnPos = Vector3.new(anchor.X, floorY + 3.2, anchor.Z) -- 3.2: центр HumanoidRootPart R6 над полом
 local respawnDelay = Players.RespawnTime
 
 local function spawnCharacter(plr: Player)
@@ -3228,19 +3202,9 @@ local function spawnCharacter(plr: Player)
 	if old then
 		old:Destroy()
 	end
-	local char = SimpleCharacter.create(plr)
-	char.Parent = workspace
+	plr:LoadCharacter()
+	local char = plr.Character or plr.CharacterAdded:Wait()
 	char:PivotTo(CFrame.new(spawnPos))
-	plr.Character = char
-	pcall(function()
-		plr.CameraMode = Enum.CameraMode.Classic
-	end)
-	local root = char.PrimaryPart
-	if root then
-		pcall(function()
-			root:SetNetworkOwner(plr)
-		end)
-	end
 	local humanoid = char:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
@@ -3680,7 +3644,7 @@ function StaminaService.start()
 		plr:SetAttribute("Stamina", MAX_STAMINA)
 		plr:SetAttribute("Sprinting", false)
 
-		-- SimpleCharacter выставляется через Player.Character, поэтому слушаем
+		-- Персонаж выставляется через Player.Character, поэтому слушаем
 		-- и CharacterAdded, и изменение свойства Character (дедуп по ссылке).
 		local bound = nil
 		local function bind(char: Model?)
@@ -3728,169 +3692,6 @@ return StaminaService]]></ProtectedString>
 				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000501</UniqueId>
 			</Properties>
 		</Item>
-		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000007">
-			<Properties>
-				<Content name="LinkedSource"><null></null></Content>
-				<ProtectedString name="Source"><![CDATA[-- SimpleCharacter | низкий риг + первое лицо + фонарь из готовой модели (Фаза 1)
--- Модель: HumanoidRootPart (невидимый) + Torso + Head-шар + короткая правая рука.
--- Фонарь — Handle из ReplicatedStorage/FlashlightModel (mesh + звуки + SpotLight),
--- клонируется в руку и приваривается; рука целится по камере (D009).
-
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local SimpleCharacter = {}
-
-local BODY_COLOR = Color3.fromRGB(24, 24, 28)
-local HEAD_COLOR = Color3.fromRGB(42, 42, 48)
-local WALK_SPEED = 10
-local JUMP_HEIGHT = 5
-local HIP_HEIGHT = 1
-
-local ROOT_SIZE = Vector3.new(2, 2, 1)
-local TORSO_SIZE = Vector3.new(1.8, 2.4, 1.2)
-local HEAD_SIZE = Vector3.new(1.2, 1.2, 1.2)
-local ARM_SIZE = Vector3.new(0.4, 0.4, 0.9)
-local TORSO_OFFSET = CFrame.new(0, -0.3, 0) -- центр Torso относительно HRP
-local HEAD_OFFSET = CFrame.new(0, 1.8, 0) -- центр Head относительно Torso
-local SHOULDER_OFFSET = CFrame.new(0.72, 0.85, -0.35) * CFrame.Angles(math.rad(6), 0, 0)
-
--- Фонарь из готовой модели: масштаб под низкий риг (1 = как в модели),
--- насколько глубоко рукоятка заходит в руку.
-local FLASHLIGHT_SCALE = 0.75
-local GRIP_OVERLAP = 0.15
-
--- Высота центра HumanoidRootPart над полом: HipHeight + половина высоты корня.
-function SimpleCharacter.spawnOffset(): number
-	return HIP_HEIGHT + ROOT_SIZE.Y / 2
-end
-
-function SimpleCharacter.create(plr: Player): Model
-	local char = Instance.new("Model")
-	char.Name = plr.Name
-
-	local root = Instance.new("Part")
-	root.Name = "HumanoidRootPart"
-	root.Size = ROOT_SIZE
-	root.Transparency = 1
-	root.CanCollide = false
-	root.CanQuery = false
-	root.CanTouch = false
-	root.Parent = char
-
-	local torso = Instance.new("Part")
-	torso.Name = "Torso"
-	torso.Size = TORSO_SIZE
-	torso.Color = BODY_COLOR
-	torso.Material = Enum.Material.SmoothPlastic
-	torso.CanCollide = true
-	torso.Parent = char
-
-	local head = Instance.new("Part")
-	head.Name = "Head"
-	head.Shape = Enum.PartType.Ball
-	head.Size = HEAD_SIZE
-	head.Color = HEAD_COLOR
-	head.Material = Enum.Material.SmoothPlastic
-	head.CanCollide = false
-	head.Parent = char
-
-	local arm = Instance.new("Part")
-	arm.Name = "Right Arm"
-	arm.Size = ARM_SIZE
-	arm.Color = BODY_COLOR
-	arm.Material = Enum.Material.SmoothPlastic
-	arm.CanCollide = false
-	arm.CanQuery = false
-	arm.CanTouch = false
-	arm.Massless = true
-	arm.Parent = char
-
-	local rootJoint = Instance.new("Motor6D")
-	rootJoint.Name = "RootJoint"
-	rootJoint.Part0 = root
-	rootJoint.Part1 = torso
-	rootJoint.C0 = TORSO_OFFSET
-	rootJoint.Parent = root
-
-	local neck = Instance.new("Motor6D")
-	neck.Name = "Neck"
-	neck.Part0 = torso
-	neck.Part1 = head
-	neck.C0 = HEAD_OFFSET
-	neck.Parent = torso
-
-	local shoulder = Instance.new("Motor6D")
-	shoulder.Name = "Right Shoulder"
-	shoulder.Part0 = torso
-	shoulder.Part1 = arm
-	shoulder.C0 = SHOULDER_OFFSET
-	shoulder.Parent = torso
-
-	local humanoid = Instance.new("Humanoid")
-	humanoid.RigType = Enum.HumanoidRigType.R6
-	humanoid.WalkSpeed = WALK_SPEED
-	humanoid.UseJumpPower = false
-	humanoid.JumpHeight = JUMP_HEIGHT
-	humanoid.HipHeight = HIP_HEIGHT
-	humanoid.BreakJointsOnDeath = false
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	humanoid.Parent = char
-
-	local animator = Instance.new("Animator")
-	animator.Parent = humanoid
-
-	char.PrimaryPart = root
-
-	root.CFrame = CFrame.new(0, 0, 0)
-	torso.CFrame = root.CFrame * TORSO_OFFSET
-	head.CFrame = torso.CFrame * HEAD_OFFSET
-	arm.CFrame = torso.CFrame * SHOULDER_OFFSET
-
-	-- фонарь из готовой модели (Handle с mesh, звуками и SpotLight)
-	local template = ReplicatedStorage:FindFirstChild("FlashlightModel")
-	local handleTemplate = template and template:FindFirstChild("Handle")
-	if handleTemplate and handleTemplate:IsA("BasePart") then
-		local handle = handleTemplate:Clone()
-		handle.Anchored = false
-		handle.CanCollide = false
-		handle.CanQuery = false
-		handle.CanTouch = false
-		handle.Massless = true
-		if FLASHLIGHT_SCALE ~= 1 then
-			handle.Size = handle.Size * FLASHLIGHT_SCALE
-			local mesh = handle:FindFirstChildOfClass("SpecialMesh")
-			if mesh then
-				mesh.Scale = mesh.Scale * FLASHLIGHT_SCALE
-			end
-		end
-		local centerOffset = -(ARM_SIZE.Z / 2 + handle.Size.Z / 2 - GRIP_OVERLAP)
-		handle.CFrame = arm.CFrame * CFrame.new(0, 0, centerOffset)
-		handle.Parent = char
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = arm
-		weld.Part1 = handle
-		weld.Parent = handle
-	else
-		warn("[SimpleCharacter] FlashlightModel/Handle not found")
-	end
-
-	return char
-end
-
-return SimpleCharacter]]></ProtectedString>
-				<string name="ScriptGuid">{B7E4A2C1-5D3F-4E6A-9B8C-1D2E3F4A5B6C}</string>
-				<BinaryString name="AttributesSerialize"></BinaryString>
-				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-				<bool name="DefinesCapabilities">false</bool>
-				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-				<string name="Name">SimpleCharacter</string>
-				<BinaryString name="SerializedOverrides"></BinaryString>
-				<int64 name="SourceAssetId">-1</int64>
-				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
-				<UniqueId name="UniqueId">71e662124e9e16fd0b20234700000503</UniqueId>
-			</Properties>
-		</Item>
 		<Item class="ModuleScript" referent="RBX57A10000000000000000000000000008">
 			<Properties>
 				<Content name="LinkedSource"><null></null></Content>
@@ -3906,6 +3707,9 @@ local BATTERY_SECONDS = 360 -- 6 минут непрерывного света
 local START_SPARE = 3
 local TICK = 0.2
 local PUBLISH_EVERY = 0.5
+-- Фонарь в руке: масштаб под аватар и положение в кисти
+local FLASHLIGHT_SCALE = 0.75
+local FLASHLIGHT_GRIP = CFrame.new(0, -0.9, -0.6)
 
 local state = {}
 local started = false
@@ -4051,11 +3855,42 @@ function FlashlightService.start()
 		replaceBattery(plr)
 	end)
 
+	-- Готовая модель фонаря клонируется в руку дефолтного R6-рига и приваривается.
+	local function attachFlashlight(char: Model)
+		if char:FindFirstChild("Handle") then
+			return
+		end
+		local arm = char:FindFirstChild("Right Arm")
+		local template = ReplicatedStorage:FindFirstChild("FlashlightModel")
+		local handleTemplate = template and template:FindFirstChild("Handle")
+		if not arm or not handleTemplate or not handleTemplate:IsA("BasePart") then
+			return
+		end
+		local handle = handleTemplate:Clone()
+		handle.Anchored = false
+		handle.CanCollide = false
+		handle.CanQuery = false
+		handle.CanTouch = false
+		handle.Massless = true
+		handle.Size = handle.Size * FLASHLIGHT_SCALE
+		local mesh = handle:FindFirstChildOfClass("SpecialMesh")
+		if mesh then
+			mesh.Scale = mesh.Scale * FLASHLIGHT_SCALE
+		end
+		handle.CFrame = arm.CFrame * FLASHLIGHT_GRIP
+		handle.Parent = char
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = arm
+		weld.Part1 = handle
+		weld.Parent = handle
+	end
+
 	local function bindCharacter(plr: Player, char: Model)
 		local rec = state[plr]
 		if not rec then
 			return
 		end
+		attachFlashlight(char)
 		applyLight(plr, rec)
 		playSound(char, "equip")
 		local humanoid = char:FindFirstChildOfClass("Humanoid")
@@ -4227,16 +4062,15 @@ local CRAWL_SPEED = 4
 local WALK_SPEED = 10
 local TICK = 0.15
 
--- Поза ползка: корпус ложится горизонтально у пола (проходы «ползком» — 3 studs).
-local CRAWL_HIP_HEIGHT = 0.2
-local CRAWL_TORSO_SIZE = Vector3.new(1.8, 0.8, 2.4) -- плоский длинный корпус: 1.8 ширина, 0.8 высота, 2.4 длина
-local CRAWL_ROOT_OFFSET = CFrame.new(0, -0.55, 0) -- без поворота: стабильнее физика humanoid
-local CRAWL_NECK_OFFSET = CFrame.new(0, 0.25, -1.3) -- голова впереди у пола
+-- Поза ползка под дефолтный R6-риг: корпус плоский у пола, голова впереди.
+local CRAWL_HIP_HEIGHT = 0
+local CRAWL_TORSO_SIZE = Vector3.new(2, 1, 1) -- Torso R6 2×2×1 → плоский 2×1×1
+local CRAWL_ROOT_OFFSET = CFrame.new(0, -0.5, 0)
+local CRAWL_NECK_OFFSET = CFrame.new(0, 0.5, -1.3) -- голова впереди у пола
 
 -- Проверка просвета: от корня вверх коробкой (ловит и террейн, и части).
 local CHECK_BOX = Vector3.new(1.6, 0.2, 1.6)
-local CRAWL_TOP = 0.4 -- высота позы ползка (голова у пола) над HumanoidRootPart
-local STAND_TOP = 2.9 -- сколько нужно, чтобы встать во весь рост
+local STAND_MARGIN = 0.5 -- запас над головой, чтобы встать, studs
 
 local state = {} -- [Player] = { crawling, wantCrawl, saved }
 local started = false
@@ -4255,17 +4089,26 @@ local function getHumanoid(plr: Player)
 end
 
 -- Есть ли над персонажем место встать во весь рост.
-local function canStand(plr: Player): boolean
+local function canStand(plr: Player, rec): boolean
 	local char = plr.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local head = char and char:FindFirstChild("Head")
 	if not root then
+		return true
+	end
+	-- высота головы в стойке над корнем запоминается при появлении персонажа
+	local standingHeadY = rec and rec.standHeadY
+	if not head or not standingHeadY then
+		return true
+	end
+	local need = (root.Position.Y + standingHeadY + STAND_MARGIN) - head.Position.Y
+	if need <= 0 then
 		return true
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { char }
-	local origin = CFrame.new(root.Position + Vector3.new(0, CRAWL_TOP, 0))
-	local result = workspace:Blockcast(origin, CHECK_BOX, Vector3.new(0, STAND_TOP - CRAWL_TOP, 0), params)
+	local result = workspace:Blockcast(CFrame.new(head.Position), CHECK_BOX, Vector3.new(0, need, 0), params)
 	return result == nil
 end
 
@@ -4284,17 +4127,22 @@ local function applyPosture(plr: Player, rec, crawling: boolean)
 		if not rec.saved then
 			rec.saved = {
 				hip = humanoid.HipHeight,
-				jump = humanoid.JumpHeight,
+				jumpHeight = humanoid.JumpHeight,
+			jumpPower = humanoid.JumpPower,
+			useJumpPower = humanoid.UseJumpPower,
 				torsoSize = torso.Size,
 				neckC0 = neck and neck.C0 or nil,
 				rootC0 = rootJoint and rootJoint.C0 or nil,
 			}
 		end
 		humanoid.HipHeight = CRAWL_HIP_HEIGHT
-		humanoid.JumpHeight = 0
+		if humanoid.UseJumpPower then
+			humanoid.JumpPower = 0
+		else
+			humanoid.JumpHeight = 0
+		end
 		humanoid.WalkSpeed = CRAWL_SPEED
 		torso.Size = CRAWL_TORSO_SIZE
-		torso.CanCollide = false -- диагностика: тряска от контакта корпуса с террейном?
 		if rootJoint then
 			rootJoint.C0 = CRAWL_ROOT_OFFSET
 		end
@@ -4305,7 +4153,9 @@ local function applyPosture(plr: Player, rec, crawling: boolean)
 		local saved = rec.saved
 		if saved then
 			humanoid.HipHeight = saved.hip
-			humanoid.JumpHeight = saved.jump
+			humanoid.JumpHeight = saved.jumpHeight
+			humanoid.JumpPower = saved.jumpPower
+			humanoid.UseJumpPower = saved.useJumpPower
 			torso.Size = saved.torsoSize
 			if neck and saved.neckC0 then
 				neck.C0 = saved.neckC0
@@ -4314,7 +4164,6 @@ local function applyPosture(plr: Player, rec, crawling: boolean)
 				rootJoint.C0 = saved.rootC0
 			end
 		end
-		torso.CanCollide = true
 		humanoid.WalkSpeed = WALK_SPEED
 		rec.saved = nil
 	end
@@ -4342,7 +4191,7 @@ local function onRequest(plr: Player, want: any)
 		if getHumanoid(plr) then
 			setCrawling(plr, rec, true)
 		end
-	elseif canStand(plr) then
+	elseif canStand(plr, rec) then
 		setCrawling(plr, rec, false)
 	end
 	-- встать нельзя: остаёмся ползти, тик встанет сам, когда появится просвет
@@ -4350,7 +4199,7 @@ end
 
 local function tick()
 	for plr, rec in pairs(state) do
-		if rec.crawling and not rec.wantCrawl and getHumanoid(plr) and canStand(plr) then
+		if rec.crawling and not rec.wantCrawl and getHumanoid(plr) and canStand(plr, rec) then
 			setCrawling(plr, rec, false)
 		end
 	end
@@ -4393,6 +4242,12 @@ function CrawlService.start()
 				rec.wantCrawl = false
 				rec.saved = nil
 				plr:SetAttribute("Crawling", false)
+			end
+			-- высота головы в стойке над корнем (для проверки, можно ли встать)
+			local root = char:FindFirstChild("HumanoidRootPart")
+			local head = char:FindFirstChild("Head")
+			if rec and root and head then
+				rec.standHeadY = head.Position.Y - root.Position.Y
 			end
 		end
 		plr.CharacterAdded:Connect(bind)
