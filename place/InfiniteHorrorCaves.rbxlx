@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+﻿<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 	<External>null</External>
 	<External>nil</External>
 	<Item class="Workspace" referent="RBX3489EFDD393245DC82E11E97B197A83E">
@@ -2064,7 +2064,7 @@ CaveConfig.Shaft = {
 	AlcoveDistance = 6, -- смещение алькова от якоря чанка (клетки)
 	LadderWidth = 2, -- ширина лестницы (TrussPart)
 	LadderTopRise = 4, -- насколько лестница торчит над полом верхнего уровня
-	LadderBottomGap = 12, -- насколько лестница обрывается над полом нижнего уровня
+	LadderBottomGap = 12, -- насколько лестница обрывается над полом нижнего уровня (не выше потолка L2)
 	-- Тестовая шахта у спавна: гарантированно в стартовом чанке, всегда в одном месте.
 	SpawnShaft = true,
 	SpawnSide = 4, -- сторона от якоря: 1 = +X, 2 = -X, 3 = +Z, 4 = -Z (перед спавном)
@@ -2556,6 +2556,20 @@ local function floorExtreme(level: number, cellX: number, cellZ: number, radiusC
 	return best
 end
 
+-- Минимальный потолок уровня в квадрате вокруг клетки (для шахты).
+local function ceilingExtreme(level: number, cellX: number, cellZ: number, radiusCells: number): number
+	local best = nil
+	for dz = -radiusCells, radiusCells do
+		for dx = -radiusCells, radiusCells do
+			local h = CaveGenerator.ceilingHeightStuds(level, cellX + dx, cellZ + dz)
+			if best == nil or h < best then
+				best = h
+			end
+		end
+	end
+	return best
+end
+
 -- План шахты в чанке (или nil): локальная клетка алькова + сторона лестницы.
 -- Детерминированно от координат чанка; мировые высоты считаются после сеток.
 local SHAFT_DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
@@ -2612,6 +2626,7 @@ function CaveGenerator.finishShaft(shaft, cx: number, cz: number)
 	-- верх — максимальный пол L1 под отверстием, низ — минимальный пол L2
 	shaft.topY = floorExtreme(1, cellX, cellZ, radiusCells, true) + 1
 	shaft.bottomY = floorExtreme(2, cellX, cellZ, radiusCells, false)
+	shaft.ceilY = ceilingExtreme(2, cellX, cellZ, radiusCells)
 	return shaft
 end
 
@@ -2713,7 +2728,7 @@ local function shaftCut(shaft, y0: number, y1: number, dStuds: number): number
 	if vertical <= 0 then
 		return 0
 	end
-	local ring = math.clamp((dStuds - shaft.radius) / (RES / 2) + 0.5, 0, 1)
+	local ring = math.clamp((dStuds - shaft.radius) / RES, 0, 1)
 	return vertical * (1 - ring)
 end
 
@@ -4099,8 +4114,12 @@ function ShaftBuilder.build(cx: number, cz: number, shaft): Model
 	local cfg = CaveConfig.Shaft
 	local side = LADDER_SIDES[((shaft.ladderDir - 1) % #LADDER_SIDES) + 1]
 
-	-- низ лестницы висит над полом L2, верх торчит над полом L1
+	-- низ лестницы висит над полом L2 (но не выше потолка L2), верх торчит над полом L1
 	local bottomY = shaft.bottomY + cfg.LadderBottomGap
+	if shaft.ceilY then
+		bottomY = math.min(bottomY, shaft.ceilY - 2)
+	end
+	bottomY = math.max(bottomY, shaft.bottomY + 6)
 	local topY = shaft.topY + cfg.LadderTopRise
 	local height = math.max(4, math.floor((topY - bottomY) / 2) * 2)
 	local centerY = topY - height / 2
