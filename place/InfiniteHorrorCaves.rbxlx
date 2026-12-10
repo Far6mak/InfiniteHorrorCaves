@@ -1021,7 +1021,7 @@ zNLfaoZA///+//PAj5CH]]></BinaryString>
 					<ProtectedString name="Source"><![CDATA[-- SurvivalHud | HUD выживания (Фаза 1: здоровье, выносливость, батарея фонаря)
 -- Слева сверху: здоровье (красное), выносливость (тёмно-зелёная),
 -- маленькая белая полоса заряда батареи под ними.
--- Бег: LeftShift/RightShift. Фонарь: F. Замена батареи: R.
+-- Бег: LeftShift/RightShift. Ползок: Z (удержание). Фонарь: F. Замена батареи: R.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1250,6 +1250,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
 local setSprinting = remotes and remotes:WaitForChild("SetSprinting", 10)
 local toggleFlashlight = remotes and remotes:WaitForChild("ToggleFlashlight", 10)
 local replaceBattery = remotes and remotes:WaitForChild("ReplaceBattery", 10)
+local setCrawling = remotes and remotes:WaitForChild("SetCrawling", 10)
 
 local function sendSprint(want: boolean)
 	if want == sprintHeld then
@@ -1276,17 +1277,26 @@ UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: 
 		if replaceBattery then
 			replaceBattery:FireServer()
 		end
+	elseif key == Enum.KeyCode.Z then
+		if setCrawling then
+			setCrawling:FireServer(true)
+		end
 	end
 end)
 
 UserInputService.InputEnded:Connect(function(input: InputObject)
 	if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
 		sendSprint(false)
+	elseif input.KeyCode == Enum.KeyCode.Z and setCrawling then
+		setCrawling:FireServer(false)
 	end
 end)
 
 UserInputService.WindowFocusReleased:Connect(function()
 	sendSprint(false)
+	if setCrawling then
+		setCrawling:FireServer(false)
+	end
 end)
 
 -- Сервер может выключить бег (кончилась выносливость) — синхронизируем зажатие
@@ -3155,6 +3165,7 @@ local ChunkManager = require(script.Parent:WaitForChild("ChunkManager"))
 local StaminaService = require(script.Parent:WaitForChild("StaminaService"))
 local FlashlightService = require(script.Parent:WaitForChild("FlashlightService"))
 local SimpleCharacter = require(script.Parent:WaitForChild("SimpleCharacter"))
+local CrawlService = require(script.Parent:WaitForChild("CrawlService"))
 
 -- Персонажей создаём вручную (SimpleCharacter), автоспавн Roblox не используем.
 Players.CharacterAutoLoads = false
@@ -3171,6 +3182,7 @@ ChunkManager.start()
 ChunkManager.prefetch(0, 0, CaveConfig.BootstrapRadius)
 StaminaService.start()
 FlashlightService.start()
+CrawlService.start()
 
 local CELL = CaveConfig.CellSize
 local anchor = CaveGenerator.anchorPosition(0, 0)
@@ -3520,7 +3532,7 @@ local function setSprinting(plr: Player, rec, value: boolean)
 	end
 	rec.sprinting = value
 	local humanoid = getHumanoid(plr)
-	if humanoid then
+	if humanoid and plr:GetAttribute("Crawling") ~= true then
 		humanoid.WalkSpeed = value and SPRINT_SPEED or WALK_SPEED
 	end
 	publish(plr, rec)
@@ -3532,6 +3544,9 @@ local function onRequest(plr: Player, want: boolean)
 		return
 	end
 	if want then
+		if plr:GetAttribute("Crawling") == true then
+			return
+		end
 		if rec.stamina > 0 and getHumanoid(plr) then
 			setSprinting(plr, rec, true)
 		end
@@ -3543,6 +3558,9 @@ end
 local function tick(dt: number)
 	local now = os.clock()
 	for plr, rec in pairs(state) do
+		if rec.sprinting and plr:GetAttribute("Crawling") == true then
+			setSprinting(plr, rec, false)
+		end
 		local humanoid, root = getHumanoid(plr)
 		if not humanoid then
 			-- персонажа нет или он мёртв: сбрасываем запас к следующей жизни
@@ -4158,6 +4176,219 @@ return ShaftBuilder
 				<int64 name="SourceAssetId">-1</int64>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 				<UniqueId name="UniqueId">71e662124e9e16fd0b2023470000d013</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXC7A15E0000000000000000000000D14">
+			<Properties>
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- CrawlService | ползание под низкие проходы (Z, удержание)
+-- Сервер авторитетен: клиент только просит ползок (Remotes/SetCrawling), поза
+-- меняется здесь и реплицируется. Встать можно лишь при просвете над головой
+-- (Blockcast по террейну); если Z отпущен в узком месте, персонаж остаётся
+-- ползти, пока не выползет туда, где можно стоять.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CrawlService = {}
+
+local CRAWL_SPEED = 5
+local WALK_SPEED = 10
+local TICK = 0.15
+
+-- Поза ползка: верх головы ~2.5 studs над полом (проходы «ползком» — 3).
+local CRAWL_HIP_HEIGHT = 0.3
+local CRAWL_TORSO_HEIGHT = 1
+local CRAWL_NECK_Y = 0.9
+
+-- Проверка просвета: от корня вверх коробкой (ловит и террейн, и части).
+local CHECK_BOX = Vector3.new(1.6, 0.2, 1.6)
+local CRAWL_TOP = 1.2 -- высота позы ползка над HumanoidRootPart
+local STAND_TOP = 2.8 -- сколько нужно, чтобы встать во весь рост
+
+local state = {} -- [Player] = { crawling, wantCrawl, saved }
+local started = false
+local crawlEvent = nil
+
+local function getHumanoid(plr: Player)
+	local char = plr.Character
+	if not char then
+		return nil
+	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return humanoid
+end
+
+-- Есть ли над персонажем место встать во весь рост.
+local function canStand(plr: Player): boolean
+	local char = plr.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return true
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char }
+	local origin = CFrame.new(root.Position + Vector3.new(0, CRAWL_TOP, 0))
+	local result = workspace:Blockcast(origin, CHECK_BOX, Vector3.new(0, STAND_TOP - CRAWL_TOP, 0), params)
+	return result == nil
+end
+
+-- Поза ползка/стойки. Оригинальные значения запоминаются при первом ползке.
+local function applyPosture(plr: Player, rec, crawling: boolean)
+	local char = plr.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	local torso = char and char:FindFirstChild("Torso")
+	if not humanoid or not torso then
+		return
+	end
+	local neck = torso:FindFirstChild("Neck")
+	if crawling then
+		if not rec.saved then
+			rec.saved = {
+				hip = humanoid.HipHeight,
+				jump = humanoid.JumpHeight,
+				torsoY = torso.Size.Y,
+				neckC0 = neck and neck.C0 or nil,
+			}
+		end
+		humanoid.HipHeight = CRAWL_HIP_HEIGHT
+		humanoid.JumpHeight = 0
+		humanoid.WalkSpeed = CRAWL_SPEED
+		torso.Size = Vector3.new(torso.Size.X, CRAWL_TORSO_HEIGHT, torso.Size.Z)
+		if neck then
+			neck.C0 = CFrame.new(0, CRAWL_NECK_Y, 0)
+		end
+	else
+		local saved = rec.saved
+		if saved then
+			humanoid.HipHeight = saved.hip
+			humanoid.JumpHeight = saved.jump
+			torso.Size = Vector3.new(torso.Size.X, saved.torsoY, torso.Size.Z)
+			if neck and saved.neckC0 then
+				neck.C0 = saved.neckC0
+			end
+		end
+		humanoid.WalkSpeed = WALK_SPEED
+		rec.saved = nil
+	end
+end
+
+local function setCrawling(plr: Player, rec, value: boolean)
+	if rec.crawling == value then
+		return
+	end
+	rec.crawling = value
+	plr:SetAttribute("Crawling", value)
+	applyPosture(plr, rec, value)
+end
+
+local function onRequest(plr: Player, want: any)
+	if typeof(want) ~= "boolean" then
+		return
+	end
+	local rec = state[plr]
+	if not rec then
+		return
+	end
+	rec.wantCrawl = want
+	if want then
+		if getHumanoid(plr) then
+			setCrawling(plr, rec, true)
+		end
+	elseif canStand(plr) then
+		setCrawling(plr, rec, false)
+	end
+	-- встать нельзя: остаёмся ползти, тик встанет сам, когда появится просвет
+end
+
+local function tick()
+	for plr, rec in pairs(state) do
+		if rec.crawling and not rec.wantCrawl and getHumanoid(plr) and canStand(plr) then
+			setCrawling(plr, rec, false)
+		end
+	end
+end
+
+function CrawlService.start()
+	if started then
+		return
+	end
+	started = true
+
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	crawlEvent = remotes:FindFirstChild("SetCrawling")
+	if not crawlEvent then
+		crawlEvent = Instance.new("RemoteEvent")
+		crawlEvent.Name = "SetCrawling"
+		crawlEvent.Parent = remotes
+	end
+	crawlEvent.OnServerEvent:Connect(onRequest)
+
+	local function onPlayer(plr: Player)
+		state[plr] = { crawling = false, wantCrawl = false, saved = nil }
+		plr:SetAttribute("Crawling", false)
+
+		-- Новый персонаж (спавн/респавн): стойка по умолчанию.
+		local bound = nil
+		local function bind(char: Model?)
+			if not char or char == bound then
+				return
+			end
+			bound = char
+			local rec = state[plr]
+			if rec then
+				rec.crawling = false
+				rec.wantCrawl = false
+				rec.saved = nil
+				plr:SetAttribute("Crawling", false)
+			end
+		end
+		plr.CharacterAdded:Connect(bind)
+		plr:GetPropertyChangedSignal("Character"):Connect(function()
+			bind(plr.Character)
+		end)
+		if plr.Character then
+			bind(plr.Character)
+		end
+	end
+
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		onPlayer(plr)
+	end
+	Players.PlayerRemoving:Connect(function(plr: Player)
+		state[plr] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			tick()
+		end
+	end)
+end
+
+return CrawlService
+]]></ProtectedString>
+				<string name="ScriptGuid">{A3F5C7E9-1B2D-4F6A-8C0E-2D4B6A8C0E1F}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">CrawlService</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">71e662124e9e16fd0b2023470000d014</UniqueId>
 			</Properties>
 		</Item>
 	</Item>

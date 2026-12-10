@@ -6,6 +6,8 @@
 ## [Unreleased]
 
 ### Added
+- Ползание (Z, удержание): новый `CrawlService` (ServerScriptService) + ввод в `SurvivalHud` — поза ползка (HipHeight 0.3, Torso 1.0, шея 0.9, скорость 5, прыжок 0), проверка просвета `Blockcast` на сервере, авто-вставание после отпускания Z в узком месте; `Remotes/SetCrawling`, атрибут `Crawling`; `StaminaService` не даёт бежать в ползке.
+
 - Инициализация репозитория: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `.gitignore`.
 - Игровая документация: концепция Infinite Horror: Caves (см. `docs/GDD.md`).
 - `place/InfiniteHorrorCaves.rbxlx` — первый импорт плейса (пустой проект из Roblox Studio).
