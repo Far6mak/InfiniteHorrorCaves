@@ -4294,6 +4294,7 @@ local function applyPosture(plr: Player, rec, crawling: boolean)
 		humanoid.JumpHeight = 0
 		humanoid.WalkSpeed = CRAWL_SPEED
 		torso.Size = CRAWL_TORSO_SIZE
+		torso.CanCollide = false -- диагностика: тряска от контакта корпуса с террейном?
 		if rootJoint then
 			rootJoint.C0 = CRAWL_ROOT_OFFSET
 		end
@@ -4313,6 +4314,7 @@ local function applyPosture(plr: Player, rec, crawling: boolean)
 				rootJoint.C0 = saved.rootC0
 			end
 		end
+		torso.CanCollide = true
 		humanoid.WalkSpeed = WALK_SPEED
 		rec.saved = nil
 	end
