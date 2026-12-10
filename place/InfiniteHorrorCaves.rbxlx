@@ -1310,6 +1310,7 @@ end)
 local VIEW_PARTS = { "Right Arm", "Handle" }
 local ARM_LENGTH = 0.9
 local SHOULDER_LOCAL = Vector3.new(0.72, 0.85, -0.35)
+local SHOULDER_LOCAL_PRONE = Vector3.new(0.72, 1.2, -0.4) -- лёжа: вперёд и вниз в локальных осях корпуса
 
 -- Локальный свет у камеры: серверный SpotLight в Handle гаснет, когда эмиттер
 -- (конец фонаря) упирается в стену или пол. Для владельца светим от камеры.
@@ -1350,7 +1351,11 @@ RunService.RenderStepped:Connect(function()
 		local shoulder = torso and torso:FindFirstChild("Right Shoulder")
 		if torso and shoulder then
 			local torsoCF = torso.CFrame
-			local shoulderPos = torsoCF * SHOULDER_LOCAL
+			local shoulderLocal = SHOULDER_LOCAL
+			if player:GetAttribute("Crawling") == true then
+				shoulderLocal = SHOULDER_LOCAL_PRONE
+			end
+			local shoulderPos = torsoCF * shoulderLocal
 			local camCF = camera.CFrame
 			local centerPos = shoulderPos + camCF.LookVector * (ARM_LENGTH / 2)
 			local desired = CFrame.fromMatrix(centerPos, camCF.RightVector, camCF.UpVector)
@@ -4192,19 +4197,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CrawlService = {}
 
-local CRAWL_SPEED = 5
+local CRAWL_SPEED = 4
 local WALK_SPEED = 10
 local TICK = 0.15
 
--- Поза ползка: верх головы ~2.5 studs над полом (проходы «ползком» — 3).
-local CRAWL_HIP_HEIGHT = 0.3
-local CRAWL_TORSO_HEIGHT = 1
-local CRAWL_NECK_Y = 0.9
+-- Поза ползка: корпус ложится горизонтально у пола (проходы «ползком» — 3 studs).
+local CRAWL_HIP_HEIGHT = 0.2
+local CRAWL_TORSO_SIZE = Vector3.new(1.8, 2.4, 0.8) -- после поворота: 1.8 ширина, 0.8 высота, 2.4 длина
+local CRAWL_ROOT_OFFSET = CFrame.new(0, -0.55, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+local CRAWL_NECK_OFFSET = CFrame.new(0, 1.5, 0.2)
 
 -- Проверка просвета: от корня вверх коробкой (ловит и террейн, и части).
 local CHECK_BOX = Vector3.new(1.6, 0.2, 1.6)
-local CRAWL_TOP = 1.2 -- высота позы ползка над HumanoidRootPart
-local STAND_TOP = 2.8 -- сколько нужно, чтобы встать во весь рост
+local CRAWL_TOP = 0.4 -- высота позы ползка (голова у пола) над HumanoidRootPart
+local STAND_TOP = 2.9 -- сколько нужно, чтобы встать во весь рост
 
 local state = {} -- [Player] = { crawling, wantCrawl, saved }
 local started = false
@@ -4245,31 +4251,40 @@ local function applyPosture(plr: Player, rec, crawling: boolean)
 	if not humanoid or not torso then
 		return
 	end
+	local root = char:FindFirstChild("HumanoidRootPart")
+	local rootJoint = root and root:FindFirstChild("RootJoint")
 	local neck = torso:FindFirstChild("Neck")
 	if crawling then
 		if not rec.saved then
 			rec.saved = {
 				hip = humanoid.HipHeight,
 				jump = humanoid.JumpHeight,
-				torsoY = torso.Size.Y,
+				torsoSize = torso.Size,
 				neckC0 = neck and neck.C0 or nil,
+				rootC0 = rootJoint and rootJoint.C0 or nil,
 			}
 		end
 		humanoid.HipHeight = CRAWL_HIP_HEIGHT
 		humanoid.JumpHeight = 0
 		humanoid.WalkSpeed = CRAWL_SPEED
-		torso.Size = Vector3.new(torso.Size.X, CRAWL_TORSO_HEIGHT, torso.Size.Z)
+		torso.Size = CRAWL_TORSO_SIZE
+		if rootJoint then
+			rootJoint.C0 = CRAWL_ROOT_OFFSET
+		end
 		if neck then
-			neck.C0 = CFrame.new(0, CRAWL_NECK_Y, 0)
+			neck.C0 = CRAWL_NECK_OFFSET
 		end
 	else
 		local saved = rec.saved
 		if saved then
 			humanoid.HipHeight = saved.hip
 			humanoid.JumpHeight = saved.jump
-			torso.Size = Vector3.new(torso.Size.X, saved.torsoY, torso.Size.Z)
+			torso.Size = saved.torsoSize
 			if neck and saved.neckC0 then
 				neck.C0 = saved.neckC0
+			end
+			if rootJoint and saved.rootC0 then
+				rootJoint.C0 = saved.rootC0
 			end
 		end
 		humanoid.WalkSpeed = WALK_SPEED
