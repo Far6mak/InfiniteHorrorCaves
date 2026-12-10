@@ -1310,7 +1310,7 @@ end)
 local VIEW_PARTS = { "Right Arm", "Handle" }
 local ARM_LENGTH = 0.9
 local SHOULDER_LOCAL = Vector3.new(0.72, 0.85, -0.35)
-local SHOULDER_LOCAL_PRONE = Vector3.new(0.72, 1.2, -0.4) -- лёжа: вперёд и вниз в локальных осях корпуса
+local SHOULDER_LOCAL_PRONE = Vector3.new(0.72, -0.2, -1.1) -- лёжа: вперёд и вниз в локальных осях корпуса
 
 -- Локальный свет у камеры: серверный SpotLight в Handle гаснет, когда эмиттер
 -- (конец фонаря) упирается в стену или пол. Для владельца светим от камеры.
@@ -1388,7 +1388,7 @@ end)
 -- Ползок: камера рядом с головой (чуть выше) со сглаживанием позиции:
 -- голова физическая, без сглаживания камера трясётся от шагов физики.
 local CRAWL_CAM_OFFSET = Vector3.new(0, 0.3, 0)
-local CRAWL_CAM_SMOOTH = 20 -- скорость сглаживания, 1/с
+local CRAWL_CAM_SMOOTH = 14 -- скорость сглаживания, 1/с
 local crawlCamPos = nil
 RunService:BindToRenderStep("CrawlCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local camera = workspace.CurrentCamera
@@ -4229,9 +4229,9 @@ local TICK = 0.15
 
 -- Поза ползка: корпус ложится горизонтально у пола (проходы «ползком» — 3 studs).
 local CRAWL_HIP_HEIGHT = 0.2
-local CRAWL_TORSO_SIZE = Vector3.new(1.8, 2.4, 0.8) -- после поворота: 1.8 ширина, 0.8 высота, 2.4 длина
-local CRAWL_ROOT_OFFSET = CFrame.new(0, -0.55, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
-local CRAWL_NECK_OFFSET = CFrame.new(0, 1.5, 0.2)
+local CRAWL_TORSO_SIZE = Vector3.new(1.8, 0.8, 2.4) -- плоский длинный корпус: 1.8 ширина, 0.8 высота, 2.4 длина
+local CRAWL_ROOT_OFFSET = CFrame.new(0, -0.55, 0) -- без поворота: стабильнее физика humanoid
+local CRAWL_NECK_OFFSET = CFrame.new(0, 0.25, -1.3) -- голова впереди у пола
 
 -- Проверка просвета: от корня вверх коробкой (ловит и террейн, и части).
 local CHECK_BOX = Vector3.new(1.6, 0.2, 1.6)
