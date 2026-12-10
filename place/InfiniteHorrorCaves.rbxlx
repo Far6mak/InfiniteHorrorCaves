@@ -1385,21 +1385,30 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
--- Ползок: камера привязывается к голове (после штатного обновления камеры).
--- В стойке ничего не трогаем — работает штатная камера первого лица.
-RunService:BindToRenderStep("CrawlCamera", Enum.RenderPriority.Camera.Value + 1, function()
-	if player:GetAttribute("Crawling") ~= true then
-		return
-	end
-	if player.CameraMode ~= Enum.CameraMode.LockFirstPerson then
+-- Ползок: камера рядом с головой (чуть выше) со сглаживанием позиции:
+-- голова физическая, без сглаживания камера трясётся от шагов физики.
+local CRAWL_CAM_OFFSET = Vector3.new(0, 0.3, 0)
+local CRAWL_CAM_SMOOTH = 20 -- скорость сглаживания, 1/с
+local crawlCamPos = nil
+RunService:BindToRenderStep("CrawlCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+	local camera = workspace.CurrentCamera
+	if not camera or player:GetAttribute("Crawling") ~= true or player.CameraMode ~= Enum.CameraMode.LockFirstPerson then
+		crawlCamPos = nil
 		return
 	end
 	local char = boundChar
 	local head = char and char:FindFirstChild("Head")
-	local camera = workspace.CurrentCamera
-	if head and head:IsA("BasePart") and camera then
-		camera.CFrame = CFrame.new(head.Position) * (camera.CFrame - camera.CFrame.Position)
+	if not head or not head:IsA("BasePart") then
+		crawlCamPos = nil
+		return
 	end
+	local target = head.Position + CRAWL_CAM_OFFSET
+	if crawlCamPos then
+		crawlCamPos = crawlCamPos:Lerp(target, math.clamp(dt * CRAWL_CAM_SMOOTH, 0, 1))
+	else
+		crawlCamPos = target
+	end
+	camera.CFrame = CFrame.new(crawlCamPos) * (camera.CFrame - camera.CFrame.Position)
 end)]]></ProtectedString>
 					<bool name="Disabled">false</bool>
 					<Content name="LinkedSource"><null></null></Content>
